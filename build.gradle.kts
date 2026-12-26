@@ -133,7 +133,7 @@ tasks {
         }
     }
     runServer {
-        minecraftVersion("26.2")
+        minecraftVersion("26.3")
         javaLauncher = javaLauncherService
 
     }
@@ -163,7 +163,7 @@ hangarPublish {
                 jar = tasks.shadowJar.flatMap { it.archiveFile }
                 println(jar.get().asFile)
                 println(version)
-                platformVersions.set(listOf("1.20-26.2"))
+                platformVersions.set(listOf("1.20-26.3"))
                 dependencies.url("ProtocolLib", "https://www.spigotmc.org/resources/protocollib.1997/") {
                     required.set(false)
                 }
