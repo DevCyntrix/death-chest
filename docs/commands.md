@@ -7,6 +7,7 @@
 | `/deathchest history <player>`         | `deathchest.command.history`       | Lists the latest death chests of a player  |
 | `/deathchest inspect <player> <id>`    | `deathchest.command.inspect`       | Shows the items of a previous death chest  |
 | `/deathchest restore <player> <id>`    | `deathchest.command.restore`       | Restores a previous death chest            |
+| `/deathchest teleport <player> <id>`   | `deathchest.command.teleport`      | Teleports you to a death chest (or `tp`)   |
 | `/deathchest deleteinworld <world>`    | `deathchest.command.deleteinworld` | Deletes all death chests in a world        |
 | `/deathchest blacklist`                | `deathchest.command.blacklist`     | Opens the item blacklist                   |
 | `/deathchest reload`                   | `deathchest.command.reload`        | Reloads the configuration                  |
