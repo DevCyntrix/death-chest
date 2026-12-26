@@ -1,38 +1,55 @@
 ---
-description: This feature protects the chest against thieves.
+description: This feature protects the chest against thieves
 ---
 
-# Thief Protection
+# Thief protection
 
-If you enable this feature, the chests of all players with the permission can only be opened by themselves and by players with the bypass permission. You can also specify a time when the protection will expire if you want to protect the chest only for a certain time.
+A protected chest can only be opened and broken by its owner and by players with the bypass permission. By default, this feature is disabled.
+
+## Enable the protection
+
+1. Enable it in the configuration file:
+
+   ```yaml
+   chest:
+     thief-protection:
+       enabled: true
+   ```
+2. Give your players the permission `deathchest.thiefprotected` with a permission plugin, for example LuckPerms. By default, only operators have it
+3. Use `/deathchest reload`
+
+Only chests which spawn after that are protected.
+
+## Options
 
 ```yaml
 chest:
-  # This option protects the death chest against thieves if the player has the specific permission and the thief
-  # not the bypass permission.
   thief-protection:
-    enabled: false # Set this value to true if you want to enable it.
+    enabled: true
     permission: 'deathchest.thiefprotected'
     bypass-permission: 'deathchest.thiefprotected.bypass'
-    # To enable the expiration set the number to number greater than 0. The unit of this variable is seconds.
     expiration: 0
-    # On this website you can find a list of all sounds which is implemented in SpigotMC
-    # @see https://hub.spigotmc.org/javadocs/spigot/org/bukkit/Sound.html
-    # If you want to disable the sound or the message, you can delete these options
     sound: minecraft:block.chest.locked;1.0;1.0
     message: |-
       &cYou are not permitted to open this chest
 ```
 
-By default this feature is disabled.
+| Option | Description |
+| ------ | ----------- |
+| `permission` | The chests of players with this permission are protected |
+| `bypass-permission` | Players with this permission can open all chests |
+| `expiration` | Time in seconds until everybody can open the chest. `0` means that the protection never expires |
+| `sound` | Sound, volume and pitch for the thief. Remove the option to disable it |
+| `message` | Message to the thief. Remove the option to disable it |
+
+You can show the remaining time of the protection in the [hologram](holograms.md) with `${thief_duration}`.
 
 ## Worlds
 
-You can disable the protection in certain worlds or enable it only in certain worlds:
+You can disable the protection in certain worlds or only enable it in certain worlds. It works like the [world filter](world-filter.md):
 
 ```yaml
 world-chest-protection-filter:
-  # Possible values: blacklist, whitelist
   filter: blacklist
   worlds:
     - disabled_world

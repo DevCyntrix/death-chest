@@ -14,30 +14,35 @@ layout:
 
 # Death Chest
 
-<figure><img src=".gitbook/assets/deathchest-logo.png" alt=""><figcaption></figcaption></figure>
+<figure><img src=".gitbook/assets/deathchest-logo.png" alt="Death Chest"><figcaption></figcaption></figure>
 
-[![https://img.shields.io/discord/899027136046841958?label=Discord](https://img.shields.io/discord/899027136046841958?label=Discord)](https://discord.com/invite/xv4fswzrea) [![https://img.shields.io/badge/Documentation-green?label=Click%20to%20read](https://img.shields.io/badge/Documentation-green?label=Click%20to%20read)](https://deathchest.helixdevs.de/)
+[![Discord](https://img.shields.io/discord/899027136046841958?label=Discord)](https://discord.gg/xV4fswZrEa)
 
-A spigot plugin for spawning a chest when a player dies to save the items. By default, an expiration time of 10 minutes is configured. In the configuration file, you have a lot of properties to fit the plugin to your server design. It also supports holograms, particle and block breaking effects.
+Death Chest puts the items of a dead player into a chest. A hologram above the chest shows the owner and the remaining time. By default, the chest disappears after 10 minutes.
 
-### Configuration
+<figure><img src=".gitbook/assets/chest-with-hologram.png" alt="A death chest with a hologram" width="441"><figcaption></figcaption></figure>
 
-The configuration file is located at `plugins/DeathChest/config.yml`.
+## Start here
 
-### Particle
+1. [Install the plugin](installation.md)
+2. [Change the configuration](configuration.md) to fit your server
+3. [Give your players and admins the permissions](permissions.md)
 
-This plugin supports particle spawning in a circle around the chest. In the future it will be fully customizable, but currently you can only customize the radius, particle count and the speed.
+## What do you want to do?
 
-### Inventory
+| Goal | Page |
+| ---- | ---- |
+| Change how long a chest stays | [Expiration](features/expiration.md) |
+| Restore the items of a player | [Chest history](features/chest-history.md) |
+| Protect chests against other players | [Thief protection](features/chest-protection.md) |
+| Protect chests against creepers and TNT | [Blast protection](features/blast-protection.md) |
+| Tell players where their chest is | [Player notification](features/player-notification.md) |
+| Disable the chests in a world | [World filter](features/world-filter.md) |
+| Change the text above the chest | [Holograms](features/holograms.md) |
+| Use Death Chest in your own plugin | [API](api/get-started.md) |
 
-You can customize the inventory which opens by right-clicking the chest. Properties like title and size are customizable in the configuration file.
+You can find all pages in the [overview](documentation.md).
 
-### Compatibility
+## Help
 
-#### Hologram
-
-This plugin has a native hologram support for spawning a hologram above the chest, which is fully customizable in the configuration file. It also supports placeholders like `${player_name}`, `${player_displayname}` and `${duration}`.
-
-#### Block break animation
-
-The block breaking animation works on Paper without another plugin. On Spigot, you need to install ProtocolLib.
+Read the [FAQ](faq.md) first. If it doesn't help, ask on the [Discord server](https://discord.gg/xV4fswZrEa) or create an [issue on GitHub](https://github.com/DevCyntrix/death-chest/issues).

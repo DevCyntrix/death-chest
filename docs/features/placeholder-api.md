@@ -1,24 +1,30 @@
 ---
-description: https://www.spigotmc.org/resources/placeholderapi.6245/
+description: Use Death Chest together with PlaceholderAPI
 ---
 
-# PlaceHolder API
+# PlaceholderAPI
 
-<figure><img src="../.gitbook/assets/papi-hologram-with-chest.png" alt=""><figcaption><p>Shows a hologram with PAPI support if the player has a death chest</p></figcaption></figure>
+If [PlaceholderAPI](https://www.spigotmc.org/resources/placeholderapi.6245/) is installed, Death Chest supports it in both directions.
 
-<figure><img src="../.gitbook/assets/papi-hologram-without-chest.png" alt=""><figcaption><p>Shows a hologram with PAPI support if the player has no death chest</p></figcaption></figure>
+## Use placeholders of other plugins
 
-### Placeholders
+You can use the placeholders of PlaceholderAPI in the hologram, the inventory title and all messages of Death Chest. You can find the placeholders of Death Chest itself [here](../placeholders.md).
 
-```
-%deathchest_last_location%
-```
+## Use Death Chest in other plugins
 
-You can use this placeholder in PAPI supported plugins to show the last death position of the player.&#x20;
+| Placeholder | Description |
+| ----------- | ----------- |
+| `%deathchest_last_location%` | Location of the last death chest of the player |
 
-### PAPI Configuration
+For example, you can show it in a scoreboard or in a hologram:
 
-You can configure the format of the location and the fallback message in the papi config by adding this properties:
+<figure><img src="../.gitbook/assets/papi-hologram-with-chest.png" alt="A hologram with the location of the chest"><figcaption><p>The player has a death chest</p></figcaption></figure>
+
+<figure><img src="../.gitbook/assets/papi-hologram-without-chest.png" alt="A hologram with the fallback message"><figcaption><p>The player has no death chest</p></figcaption></figure>
+
+## Change the format
+
+Add these options to the configuration file of **PlaceholderAPI** (`plugins/PlaceholderAPI/config.yml`):
 
 ```yaml
 expansions:
@@ -26,3 +32,5 @@ expansions:
     location_format: '<x> <y> <z> <world>'
     fallback_message: '&cChest not found'
 ```
+
+`<world>` is replaced with the [alias of the world](../placeholders.md#world-alias).

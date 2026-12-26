@@ -4,23 +4,37 @@ description: This feature makes the chest disappear after a certain time
 
 # Expiration
 
-If you want to stay close to the Minecraft logic, you can let the chest disappear after a certain time, like dropped items.
+By default, a death chest disappears after 10 minutes, similar to dropped items in Minecraft. If the player takes all items out, it disappears immediately.
 
-<figure><img src="../.gitbook/assets/chest-with-hologram.png" alt="" width="294"><figcaption><p>Shows the time when the chest disappear</p></figcaption></figure>
-
-If you want to change the expiration time you can edit it in the configuration file (plugins/DeathChest/config.yml):
+<figure><img src="../.gitbook/assets/chest-with-hologram.png" alt="A death chest with the remaining time" width="294"><figcaption><p>Shows the time when the chest disappears</p></figcaption></figure>
 
 ```yaml
-duration-format: 'mm:ss'
 chest:
-  # The expiration of the chest in seconds.
-  # You can deactivate the expiration by setting the value to -1
-  expiration: 600
-  no-expiration-permission:
-    enabled: false
-    permission: 'deathchest.stays-forever'
-  # If this feature is enabled all caught items will be dropped if the chest has expired.
-  drop-items-after-expiration: false
+  expiration: 600 # Time in seconds. Set this value to -1 if the chests should never disappear
 ```
 
-The plugin can also drop the items when the chest disappears, and the chest can stay forever for players with a specific permission.
+If you change the time, also change the text of the [player notification](player-notification.md). It contains "10 minutes" by default.
+
+An admin can restore the items of an expired chest with the [chest history](chest-history.md).
+
+## Drop the items
+
+By default, the items are removed together with the chest. The plugin can drop them on the ground instead:
+
+```yaml
+chest:
+  drop-items-after-expiration: true
+```
+
+In this case, the chest can't be restored with the chest history.
+
+## Chests which never disappear
+
+The chests of players with a certain permission can stay forever:
+
+```yaml
+chest:
+  no-expiration-permission:
+    enabled: true
+    permission: 'deathchest.stays-forever'
+```
