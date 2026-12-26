@@ -1,0 +1,66 @@
+package com.github.devcyntrix.deathchest.feature.history;
+
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.inventory.ItemStack;
+import org.jetbrains.annotations.NotNull;
+
+import java.util.List;
+import java.util.Objects;
+import java.util.UUID;
+
+/**
+ * The state of a death chest when it was created.
+ *
+ * @param destroyedAt the time when the chest was looted, destroyed or expired. Zero if it never happened.
+ * @param restoredAt  the time when the chest was restored by an admin. Zero if it never happened.
+ */
+public record ChestHistoryEntry(
+        @NotNull UUID owner,
+        @NotNull String world, int x, int y, int z,
+        long createdAt, long expireAt,
+        boolean protectedChest,
+        @NotNull List<ItemStack> items,
+        long destroyedAt,
+        long restoredAt) {
+
+    static final String DESTROYED_AT = "destroyed-at";
+    static final String RESTORED_AT = "restored-at";
+
+    /**
+     * The creation time identifies the chest of a player.
+     */
+    public long id() {
+        return createdAt;
+    }
+
+    @NotNull String serialize() {
+        YamlConfiguration configuration = new YamlConfiguration();
+        configuration.set("owner", owner.toString());
+        // Don't use the location object because it cannot be read if the world isn't loaded
+        configuration.set("world", world);
+        configuration.set("x", x);
+        configuration.set("y", y);
+        configuration.set("z", z);
+        configuration.set("created-at", createdAt);
+        configuration.set("expire-at", expireAt);
+        configuration.set("protected", protectedChest);
+        configuration.set("items", items);
+        return configuration.saveToString();
+    }
+
+    static @NotNull ChestHistoryEntry deserialize(@NotNull YamlConfiguration configuration) {
+        List<ItemStack> items = configuration.getList("items", List.of()).stream()
+                .filter(ItemStack.class::isInstance)
+                .map(ItemStack.class::cast)
+                .toList();
+        return new ChestHistoryEntry(
+                UUID.fromString(Objects.requireNonNull(configuration.getString("owner"), "owner")),
+                Objects.requireNonNull(configuration.getString("world"), "world"),
+                configuration.getInt("x"), configuration.getInt("y"), configuration.getInt("z"),
+                configuration.getLong("created-at"), configuration.getLong("expire-at"),
+                configuration.getBoolean("protected"),
+                items,
+                configuration.getLong(DESTROYED_AT), configuration.getLong(RESTORED_AT)
+        );
+    }
+}

@@ -8,6 +8,8 @@ import com.github.devcyntrix.deathchest.DeathChestPlugin;
 import com.github.devcyntrix.deathchest.command.admin.BlacklistCommandProvider;
 import com.github.devcyntrix.deathchest.command.admin.DeleteinworldCommandProvider;
 import com.github.devcyntrix.deathchest.command.admin.ReloadCommandProvider;
+import com.github.devcyntrix.deathchest.command.admin.history.HistoryCommandProvider;
+import com.github.devcyntrix.deathchest.command.admin.history.RestoreCommandProvider;
 import com.github.devcyntrix.deathchest.command.admin.report.*;
 import org.bukkit.command.CommandSender;
 
@@ -48,6 +50,15 @@ public class CommandRegistry {
         commandManager.command(
                 new BlacklistCommandProvider(plugin)
                         .provide(rootCommand.literal("blacklist"))
+        );
+
+        commandManager.command(
+                new HistoryCommandProvider(plugin)
+                        .provide(rootCommand.literal("history"))
+        );
+        commandManager.command(
+                new RestoreCommandProvider(plugin)
+                        .provide(rootCommand.literal("restore"))
         );
 
         Command.Builder<CommandSender> reportCommandBuilder = new ReportCommandProvider().provide(

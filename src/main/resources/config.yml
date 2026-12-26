@@ -145,6 +145,16 @@ world-alias:
   world_nether: "Nether"
   world_the_end: "The End"
 
+# This section is for handling the history of the death chests. Every death chest is saved immediately, so an admin can
+# restore it if it got lost, for example because of a server crash.
+#   /deathchest history <player>
+#   /deathchest restore <player> <id>
+chest-history:
+  # Set the value to 'false' if you want to deactivate this feature
+  enabled: true
+  # The oldest chests are deleted if a player has more chests
+  max-chests-per-player: 10
+
 # Do not touch this!
 config-version: 3
 # Prints debug messages if property is set to true

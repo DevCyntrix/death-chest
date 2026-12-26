@@ -20,6 +20,7 @@ import me.clip.placeholderapi.PlaceholderAPI;
 import org.apache.commons.text.StringSubstitutor;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
+import org.bukkit.OfflinePlayer;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
@@ -28,15 +29,20 @@ import org.jetbrains.annotations.Nullable;
 
 import java.io.Closeable;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.Date;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
 @Singleton
 public class DeathChestService implements Closeable {
+
+    private static final int SEARCH_RADIUS = 3;
 
     private final DeathChestPlugin plugin;
     private final Logger logger;
@@ -91,7 +97,7 @@ public class DeathChestService implements Closeable {
         return createChest(location, System.currentTimeMillis(), expireAt, player, protectedChest, items);
     }
 
-    public @NotNull DeathChestModel createChest(@NotNull Location location, long createdAt, long expireAt, @Nullable Player player, boolean isProtected, ItemStack @NotNull ... items) {
+    public @NotNull DeathChestModel createChest(@NotNull Location location, long createdAt, long expireAt, @Nullable OfflinePlayer player, boolean isProtected, ItemStack @NotNull ... items) {
         // Another chest at the same location would be replaced and its items would be lost
         if (getChest(location) != null)
             throw new IllegalStateException("There is already a death chest at " + location);
@@ -120,6 +126,33 @@ public class DeathChestService implements Closeable {
             auditService.log(new AuditItem(new Date(), AuditAction.CREATE_CHEST, new CreateChestInfo(model)));
 
         return model;
+    }
+
+    /**
+     * Searches for the nearest position where a chest can be placed. Positions on top of a block are preferred if the
+     * origin is already in use.
+     *
+     * @param origin the preferred block location
+     * @return the origin, the nearest free position or null if there is none
+     */
+    public @Nullable Location findFreePosition(@NotNull Location origin) {
+        if (plugin.canPlaceChestAt(origin))
+            return origin;
+
+        List<Location> positions = new ArrayList<>();
+        for (int x = -SEARCH_RADIUS; x <= SEARCH_RADIUS; x++) {
+            for (int y = -SEARCH_RADIUS; y <= SEARCH_RADIUS; y++) {
+                for (int z = -SEARCH_RADIUS; z <= SEARCH_RADIUS; z++) {
+                    Location position = origin.clone().add(x, y, z);
+                    if (plugin.canPlaceChestAt(position))
+                        positions.add(position);
+                }
+            }
+        }
+        return positions.stream()
+                .min(Comparator.<Location, Boolean>comparing(position -> !position.clone().subtract(0, 1, 0).getBlock().getType().isSolid())
+                        .thenComparingDouble(position -> position.distanceSquared(origin)))
+                .orElse(null);
     }
 
     public @Nullable DeathChestModel getChest(@NotNull Location location) {

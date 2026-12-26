@@ -1,3 +1,9 @@
+3.1.0:
++ Death chests are saved in a history immediately, so they can be restored after a server crash (#104)
++ Command "/deathchest history <player>" added
++ Command "/deathchest restore <player> <id>" added
+* Improve the performance of the holograms. Only texts which can change are updated (#103)
+
 3.0.2:
 * Fix the bug that chests and their items were duplicated after a server restart
 * Fix the bug that looted chests came back after a server restart
