@@ -1,14 +1,19 @@
 package com.github.devcyntrix.deathchest.feature.history;
 
 import com.github.devcyntrix.deathchest.DeathChestPlugin;
+import com.github.devcyntrix.deathchest.api.event.DeathChestSpawnEvent;
 import com.github.devcyntrix.deathchest.config.DeathChestConfig;
 import com.github.devcyntrix.deathchest.feature.chest.DeathChestModel;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.enchantments.Enchantment;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.HandlerList;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.plugin.RegisteredListener;
 import org.junit.jupiter.api.*;
 import org.mockbukkit.mockbukkit.MockBukkit;
 import org.mockbukkit.mockbukkit.ServerMock;
@@ -19,6 +24,8 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 @DisplayName("Chest history tests")
@@ -44,7 +51,9 @@ public class ChestHistoryTest {
         try (InputStream stream = getClass().getClassLoader().getResourceAsStream("default-config.yml")) {
             Assertions.assertNotNull(stream, "Missing config");
             YamlConfiguration configuration = YamlConfiguration.loadConfiguration(new InputStreamReader(stream));
-            overrides.getValues(true).forEach(configuration::set);
+            overrides.getKeys(true).stream()
+                    .filter(key -> !overrides.isConfigurationSection(key))
+                    .forEach(key -> configuration.set(key, overrides.get(key)));
             config = DeathChestConfig.load(configuration);
         }
 
@@ -155,15 +164,106 @@ public class ChestHistoryTest {
         Assertions.assertEquals(1, plugin.getChests().count());
     }
 
+    private void take(DeathChestModel model, Material material) {
+        player.openInventory(model.getInventory());
+        model.getInventory().remove(material);
+        player.closeInventory();
+        server.getScheduler().performOneTick();
+    }
+
+    private void assertNotRestorable() {
+        Assertions.assertEquals(ChestHistoryService.State.EMPTY, history().getState(latestEntry()));
+        Assertions.assertThrows(IllegalStateException.class, () -> history().restore(latestEntry()));
+        Assertions.assertEquals(0, plugin.getChests().count());
+    }
+
+    private void expire(DeathChestModel model) {
+        server.getScheduler().performTicks((model.getExpireAt() - model.getCreatedAt()) / 1000 * 20 + 20);
+        Assertions.assertEquals(0, plugin.getChests().count());
+    }
+
     @Test
-    @DisplayName("Destroyed chest is marked and can be restored")
-    public void destroyedChest() {
-        DeathChestModel model = die(new ItemStack(Material.DIAMOND, 5));
-        model.getInventory().clear();
-        plugin.getDeathChestService().destroyChest(model);
+    @DisplayName("Looted chest cannot be restored")
+    public void lootedChest() {
+        take(die(new ItemStack(Material.DIAMOND, 5)), Material.DIAMOND);
+        assertNotRestorable();
+    }
+
+    @Test
+    @DisplayName("Broken chest cannot be restored")
+    public void brokenChest() {
+        player.simulateBlockBreak(die(new ItemStack(Material.DIAMOND, 5)).getLocation().getBlock());
+        assertNotRestorable();
+    }
+
+    @Test
+    @DisplayName("Only the remaining items of an expired chest are restored")
+    public void expiredChest() {
+        DeathChestModel model = die(new ItemStack(Material.DIAMOND, 5), new ItemStack(Material.EMERALD, 2));
+        take(model, Material.DIAMOND);
+        expire(model);
 
         Assertions.assertEquals(ChestHistoryService.State.REMOVED, history().getState(latestEntry()));
-        Assertions.assertTrue(history().restore(latestEntry()).getInventory().contains(Material.DIAMOND, 5));
+        DeathChestModel restored = history().restore(latestEntry());
+        Assertions.assertTrue(restored.getInventory().contains(Material.EMERALD, 2));
+        Assertions.assertFalse(restored.getInventory().contains(Material.DIAMOND));
+    }
+
+    @Test
+    @DisplayName("Dropped items of an expired chest cannot be restored")
+    public void expiredChestWithDrops() throws IOException {
+        reload("chest.drop-items-after-expiration", true);
+        expire(die(new ItemStack(Material.DIAMOND, 5)));
+        assertNotRestorable();
+    }
+
+    @Test
+    @DisplayName("Lost chest is restored without the items which were taken out")
+    public void lostChestAfterPartialLoot() {
+        take(die(new ItemStack(Material.DIAMOND, 5), new ItemStack(Material.EMERALD, 2)), Material.DIAMOND);
+        loseChests();
+
+        DeathChestModel restored = history().restore(latestEntry());
+        Assertions.assertTrue(restored.getInventory().contains(Material.EMERALD, 2));
+        Assertions.assertFalse(restored.getInventory().contains(Material.DIAMOND));
+    }
+
+    @Test
+    @DisplayName("Players are saved after the death")
+    public void playersAreSaved() {
+        List<Player> saved = new ArrayList<>();
+        server.getPluginManager().registerEvents(new ChestHistoryListener(plugin, history(), saved::add) {
+            @Override
+            @EventHandler
+            public void onSpawn(DeathChestSpawnEvent event) {
+                Assertions.assertTrue(saved.isEmpty());
+                super.onSpawn(event);
+                Assertions.assertTrue(saved.isEmpty(), "The player still has the items during the event");
+            }
+        }, plugin);
+
+        die(new ItemStack(Material.DIAMOND, 5));
+        Assertions.assertEquals(List.of(player), saved);
+    }
+
+    @Test
+    @DisplayName("Players are saved only if the items of the chest changed")
+    public void playersAreSavedAfterLooting() {
+        DeathChestModel model = die(new ItemStack(Material.DIAMOND, 5), new ItemStack(Material.EMERALD, 2));
+        HandlerList.getHandlerLists().forEach(handlers -> Arrays.stream(handlers.getRegisteredListeners())
+                .map(RegisteredListener::getListener)
+                .filter(ChestHistoryListener.class::isInstance)
+                .forEach(handlers::unregister));
+        List<Player> saved = new ArrayList<>();
+        server.getPluginManager().registerEvents(new ChestHistoryListener(plugin, history(), saved::add), plugin);
+
+        player.openInventory(model.getInventory());
+        player.closeInventory();
+        server.getScheduler().performOneTick();
+        Assertions.assertTrue(saved.isEmpty());
+
+        take(model, Material.DIAMOND);
+        Assertions.assertEquals(List.of(player), saved);
     }
 
     @Test
@@ -183,7 +283,7 @@ public class ChestHistoryTest {
     @Test
     @DisplayName("Chest of an unloaded world cannot be restored")
     public void unloadedWorld() {
-        ChestHistoryEntry entry = new ChestHistoryEntry(player.getUniqueId(), "missing", 0, 0, 0, 1000, -1, false, List.of(new ItemStack(Material.DIAMOND)), 0, 0);
+        ChestHistoryEntry entry = new ChestHistoryEntry(player.getUniqueId(), "missing", 0, 0, 0, 1000, -1, false, List.of(new ItemStack(Material.DIAMOND)), 0, 0, 0);
         Assertions.assertEquals(ChestHistoryService.State.WORLD_NOT_LOADED, history().getState(entry));
         Assertions.assertThrows(IllegalStateException.class, () -> history().restore(entry));
     }
@@ -191,10 +291,10 @@ public class ChestHistoryTest {
     @Test
     @DisplayName("Oldest chests are deleted")
     public void limit() {
-        ChestHistoryEntry template = new ChestHistoryEntry(player.getUniqueId(), "world", 0, 0, 0, 0, -1, false, List.of(new ItemStack(Material.DIAMOND)), 0, 0);
+        ChestHistoryEntry template = new ChestHistoryEntry(player.getUniqueId(), "world", 0, 0, 0, 0, -1, false, List.of(new ItemStack(Material.DIAMOND)), 0, 0, 0);
         try (ChestHistoryStore store = new ChestHistoryStore(new File(plugin.getDataFolder(), "limit"), 3, plugin.getLogger())) {
             for (long id = 1; id <= 12; id++) {
-                store.save(new ChestHistoryEntry(template.owner(), "world", 0, 0, 0, id, -1, false, template.items(), 0, 0));
+                store.add(new ChestHistoryEntry(template.owner(), "world", 0, 0, 0, id, -1, false, template.items(), 0, 0, 0));
             }
             Assertions.assertEquals(List.of(12L, 11L, 10L), store.getIds(player.getUniqueId()));
         }

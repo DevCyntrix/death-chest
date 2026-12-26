@@ -3,6 +3,7 @@ package com.github.devcyntrix.deathchest.feature.chest.store;
 import com.github.devcyntrix.deathchest.DeathChestPlugin;
 import com.github.devcyntrix.deathchest.api.DeathChestStore;
 import com.github.devcyntrix.deathchest.feature.chest.DeathChestModel;
+import com.github.devcyntrix.deathchest.feature.history.ChestHistoryService;
 import com.google.common.collect.HashMultimap;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Multimap;
@@ -119,9 +120,14 @@ public class YamlStore implements DeathChestStore {
                 plugin.getLogger().warning("Removed %d empty or duplicated death chests of the world \"%s\"".formatted(chests.size() - validChests.size(), world.getName()));
             }
 
+            // Older files don't have the time
+            long savedAt = configuration.getLong("saved-at", worldFile.lastModified());
+            ChestHistoryService historyService = plugin.getChestHistoryService();
+
             validChests.stream()
                     .map(map -> DeathChestModel.deserialize(map, plugin.getDeathChestConfig().inventoryOptions(), plugin.getPlaceHolderService()))
                     .filter(Objects::nonNull)
+                    .filter(model -> historyService == null || historyService.synchronize(model, savedAt))
                     .forEach(model -> this.deathChestsCache.put(world, model));
         }
 
@@ -215,6 +221,7 @@ public class YamlStore implements DeathChestStore {
                 .collect((Supplier<List<Map<String, Object>>>) Lists::newArrayList, List::add, List::addAll);
         YamlConfiguration configuration = new YamlConfiguration();
         configuration.set("chests", collect);
+        configuration.set("saved-at", System.currentTimeMillis());
         configuration.save(worldFile);
     }
 }

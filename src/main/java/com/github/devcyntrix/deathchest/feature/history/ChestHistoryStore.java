@@ -10,7 +10,7 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardOpenOption;
+import java.nio.file.StandardCopyOption;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -42,12 +42,15 @@ public class ChestHistoryStore implements Closeable {
         this.logger = logger;
     }
 
-    public void save(@NotNull ChestHistoryEntry entry) {
+    /**
+     * Adds a new chest and deletes the oldest ones if there are too many.
+     */
+    public void add(@NotNull ChestHistoryEntry entry) {
         String content = entry.serialize(); // The items must be read in the server thread
         write(() -> {
             Path path = getPath(entry.owner(), entry.id());
             Files.createDirectories(path.getParent());
-            Files.writeString(path, content);
+            replaceFile(path, content);
             for (long id : readIds(entry.owner()).stream().skip(maxChestsPerPlayer).toList()) {
                 Files.deleteIfExists(getPath(entry.owner(), id));
             }
@@ -55,22 +58,26 @@ public class ChestHistoryStore implements Closeable {
         });
     }
 
-    public void markAsDestroyed(@NotNull UUID owner, long id) {
-        appendTime(owner, id, ChestHistoryEntry.DESTROYED_AT);
-    }
-
-    public void markAsRestored(@NotNull UUID owner, long id) {
-        appendTime(owner, id, ChestHistoryEntry.RESTORED_AT);
-    }
-
-    private void appendTime(UUID owner, long id, String key) {
-        String line = key + ": " + System.currentTimeMillis() + "\n";
+    /**
+     * Updates the chest if it is still in the history.
+     */
+    public void update(@NotNull ChestHistoryEntry entry) {
+        String content = entry.serialize(); // The items must be read in the server thread
         write(() -> {
-            Path path = getPath(owner, id);
+            Path path = getPath(entry.owner(), entry.id());
             if (Files.isRegularFile(path))
-                Files.writeString(path, line, StandardOpenOption.APPEND);
+                replaceFile(path, content);
             return null;
         });
+    }
+
+    /**
+     * Replaces the file at once, so it is never incomplete if the server crashes.
+     */
+    private static void replaceFile(Path path, String content) throws IOException {
+        Path temporary = path.resolveSibling(path.getFileName() + ".tmp");
+        Files.writeString(temporary, content);
+        Files.move(temporary, path, StandardCopyOption.REPLACE_EXISTING);
     }
 
     /**

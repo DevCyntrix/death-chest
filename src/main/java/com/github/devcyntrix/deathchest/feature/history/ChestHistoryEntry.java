@@ -9,8 +9,10 @@ import java.util.Objects;
 import java.util.UUID;
 
 /**
- * The state of a death chest when it was created.
+ * The last known state of a death chest.
  *
+ * @param items       the items which are still in the chest or which were left when the chest was destroyed
+ * @param updatedAt   the time of the last known state
  * @param destroyedAt the time when the chest was looted, destroyed or expired. Zero if it never happened.
  * @param restoredAt  the time when the chest was restored by an admin. Zero if it never happened.
  */
@@ -20,17 +22,19 @@ public record ChestHistoryEntry(
         long createdAt, long expireAt,
         boolean protectedChest,
         @NotNull List<ItemStack> items,
+        long updatedAt,
         long destroyedAt,
         long restoredAt) {
-
-    static final String DESTROYED_AT = "destroyed-at";
-    static final String RESTORED_AT = "restored-at";
 
     /**
      * The creation time identifies the chest of a player.
      */
     public long id() {
         return createdAt;
+    }
+
+    @NotNull ChestHistoryEntry withRestoredAt(long restoredAt) {
+        return new ChestHistoryEntry(owner, world, x, y, z, createdAt, expireAt, protectedChest, items, restoredAt, destroyedAt, restoredAt);
     }
 
     @NotNull String serialize() {
@@ -45,6 +49,9 @@ public record ChestHistoryEntry(
         configuration.set("expire-at", expireAt);
         configuration.set("protected", protectedChest);
         configuration.set("items", items);
+        configuration.set("updated-at", updatedAt);
+        configuration.set("destroyed-at", destroyedAt);
+        configuration.set("restored-at", restoredAt);
         return configuration.saveToString();
     }
 
@@ -60,7 +67,7 @@ public record ChestHistoryEntry(
                 configuration.getLong("created-at"), configuration.getLong("expire-at"),
                 configuration.getBoolean("protected"),
                 items,
-                configuration.getLong(DESTROYED_AT), configuration.getLong(RESTORED_AT)
+                configuration.getLong("updated-at"), configuration.getLong("destroyed-at"), configuration.getLong("restored-at")
         );
     }
 }

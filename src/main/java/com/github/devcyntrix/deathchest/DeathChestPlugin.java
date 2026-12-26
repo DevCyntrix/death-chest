@@ -314,6 +314,15 @@ public class DeathChestPlugin extends JavaPlugin implements com.github.devcyntri
         this.lastSafeLocationService = new LastSafeLocationService(this);
         this.lastDeathChestService = new LastDeathChestService();
 
+        ChestHistoryOptions chestHistoryOptions = getDeathChestConfig().chestHistoryOptions();
+        if (chestHistoryOptions.enabled()) {
+            debug(0, "Using chest history");
+            ChestHistoryStore store = new ChestHistoryStore(new File(getDataFolder(), "history"), chestHistoryOptions.maxChestsPerPlayer(), getLogger());
+            this.chestHistoryService = new ChestHistoryService(this, store);
+            pluginManager.registerEvents(new ChestHistoryListener(this, this.chestHistoryService, isTest() ? player -> {
+            } : Player::saveData), this);
+        }
+
         try {
             debug(0, "Using death chest yaml storage");
             if (!test) {
@@ -378,14 +387,6 @@ public class DeathChestPlugin extends JavaPlugin implements com.github.devcyntri
         pluginManager.registerEvents(new PlayerNotificationListener(this), this);
         pluginManager.registerEvents(new GlobalNotificationListener(this), this);
         pluginManager.registerEvents(new LastSafeLocationListener(this), this);
-
-        ChestHistoryOptions chestHistoryOptions = getDeathChestConfig().chestHistoryOptions();
-        if (chestHistoryOptions.enabled()) {
-            debug(0, "Using chest history");
-            ChestHistoryStore store = new ChestHistoryStore(new File(getDataFolder(), "history"), chestHistoryOptions.maxChestsPerPlayer(), getLogger());
-            this.chestHistoryService = new ChestHistoryService(this, store);
-            pluginManager.registerEvents(new ChestHistoryListener(this.chestHistoryService), this);
-        }
 
         // Checks for updates
         if (this.deathChestConfig.updateChecker()) {

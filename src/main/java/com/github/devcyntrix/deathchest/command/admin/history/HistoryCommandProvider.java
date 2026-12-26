@@ -62,7 +62,8 @@ public class HistoryCommandProvider implements CommandProvider {
         TextComponent line = Component.text("%d: %s, %s %d %d %d, %d items, ".formatted(entry.id(), date, entry.world(), entry.x(), entry.y(), entry.z(), items), NamedTextColor.GRAY)
                 .append(switch (state) {
                     case ACTIVE -> Component.text("still exists", NamedTextColor.GREEN);
-                    case REMOVED -> Component.text("looted, destroyed or expired", NamedTextColor.YELLOW);
+                    case REMOVED -> Component.text("expired or deleted", NamedTextColor.YELLOW);
+                    case EMPTY -> Component.text("empty", NamedTextColor.DARK_GRAY);
                     case LOST -> Component.text("lost", NamedTextColor.RED);
                     case RESTORED -> Component.text("already restored", NamedTextColor.AQUA);
                     case WORLD_NOT_LOADED -> Component.text("world not loaded", NamedTextColor.DARK_GRAY);

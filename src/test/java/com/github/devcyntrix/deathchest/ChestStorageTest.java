@@ -317,4 +317,58 @@ public class ChestStorageTest {
         server.getPluginManager().callEvent(new WorldUnloadEvent(world));
         Assertions.assertEquals(0, plugin.getChests(world).count());
     }
+
+    private DeathChestModel createOwnedChest() {
+        DeathChestModel model = service.createChest(new Location(world, 0, 10, 0), System.currentTimeMillis(), -1, server.addPlayer(), false, new ItemStack(Material.DIAMOND, 5), new ItemStack(Material.EMERALD, 2));
+        plugin.getChestHistoryService().add(model);
+        server.getScheduler().performOneTick();
+        return model;
+    }
+
+    private void waitForNextMillisecond() {
+        long time = System.currentTimeMillis();
+        while (System.currentTimeMillis() == time) {
+            Thread.onSpinWait();
+        }
+    }
+
+    @Test
+    @DisplayName("Looted chests don't come back after a server crash")
+    public void lootedChestAfterCrash() throws IOException {
+        start();
+        createOwnedChest();
+        restart();
+        waitForNextMillisecond();
+        loot(service.getChests().iterator().next());
+
+        start(); // The server crashed without saving the chests
+        Assertions.assertTrue(service.getChests().isEmpty());
+    }
+
+    @Test
+    @DisplayName("Taken items don't come back after a server crash")
+    public void partiallyLootedChestAfterCrash() throws IOException {
+        start();
+        createOwnedChest();
+        restart();
+        waitForNextMillisecond();
+        DeathChestModel model = service.getChests().iterator().next();
+        model.getInventory().remove(Material.DIAMOND);
+        plugin.getChestHistoryService().update(model);
+
+        start(); // The server crashed without saving the chests
+        DeathChestModel loaded = service.getChests().iterator().next();
+        Assertions.assertFalse(loaded.getInventory().contains(Material.DIAMOND));
+        Assertions.assertTrue(loaded.getInventory().contains(Material.EMERALD, 2));
+    }
+
+    @Test
+    @DisplayName("Storage has priority over an older history")
+    public void storageIsNewerThanHistory() throws IOException {
+        start();
+        createOwnedChest().getInventory().addItem(new ItemStack(Material.GOLD_INGOT, 3)); // For example by another plugin
+        waitForNextMillisecond();
+        restart();
+        Assertions.assertTrue(service.getChests().iterator().next().getInventory().contains(Material.GOLD_INGOT, 3));
+    }
 }

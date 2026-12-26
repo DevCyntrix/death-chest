@@ -1,19 +1,24 @@
 # Chest history
 
-Every death chest of a player is saved immediately after the death. If a chest gets lost, for example because of a server crash, an admin can restore it with all its items.
+Every death chest of a player is saved immediately after the death and every time a player takes items out. If a chest expired or got lost, for example because of a server crash, an admin can restore it.
 
 | Command                              | Permission                   | Description                                 |
 | ------------------------------------ | ---------------------------- | ------------------------------------------- |
 | `/deathchest history <player>`       | `deathchest.command.history` | Lists the latest death chests of the player |
 | `/deathchest restore <player> <id>`  | `deathchest.command.restore` | Restores the death chest                    |
 
-The history shows whether a chest still exists, was removed (looted, destroyed or expired) or got lost. The chest is restored at its previous location or next to it if the location is occupied. The expiration starts again.
+To avoid duplicated items, only the items which were still in the chest are restored.
 
-{% hint style="warning" %}
-The restored chest contains all items the player had at the time of the death, even if some of them have already been taken out. After a server crash, please check first if the player still has the items, because the server may have reset the player to a state before the death.
-{% endhint %}
+| What happened                                                       | Restored items                  |
+| ------------------------------------------------------------------- | ------------------------------- |
+| The chest expired                                                   | Items which were still in it    |
+| The chest was deleted with `/deathchest deleteinworld`              | Items which were still in it    |
+| The chest got lost because of a server crash                        | Last known items of the chest   |
+| The chest was looted, broken or exploded                            | None, somebody can have them    |
+| The chest expired and `drop-items-after-expiration` is enabled      | None, the items were dropped    |
+| The chest still exists or has already been restored                 | None                            |
 
-A chest cannot be restored if it still exists or has already been restored. Only chests which were created since this feature was added are available.
+The chest is restored at its previous location or next to it if the location is occupied. The expiration starts again. Only chests which were created since this feature was added are available.
 
 ```yaml
 chest-history:
