@@ -7,6 +7,8 @@ import com.github.devcyntrix.deathchest.api.report.Report;
 import com.github.devcyntrix.deathchest.api.report.ReportStore;
 import com.github.devcyntrix.deathchest.config.DeathChestConfig;
 import com.github.devcyntrix.deathchest.feature.chest.DeathChestModel;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -27,6 +29,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -92,6 +95,32 @@ public class CommandTest {
         Assertions.assertTrue(messages.matches("(?s).*111 10 7.*disappears in §c(10:00|09:59).*"), messages);
         Assertions.assertTrue(messages.matches("(?s).*222 10 7[^\\n]*never disappears.*"), messages);
         Assertions.assertFalse(messages.contains("333"), messages);
+    }
+
+    @Test
+    @DisplayName("list has a teleport button for permitted players")
+    public void listWithTeleport() {
+        createChest(player, 50, -1);
+        createChest(player, 100, -1);
+        Assertions.assertFalse(execute(player, "deathchest list").contains("[Teleport]"));
+
+        player.addAttachment(plugin, "deathchest.command.teleport", true);
+        while (player.nextComponentMessage() != null) ;
+        server.dispatchCommand(player, "deathchest list");
+        Map<String, String> buttons = new HashMap<>();
+        for (Component message = player.nextComponentMessage(); message != null; message = player.nextComponentMessage()) {
+            String text = PlainTextComponentSerializer.plainText().serialize(message);
+            message.children().stream()
+                    .filter(child -> child.clickEvent() != null)
+                    .forEach(child -> buttons.put(text.split(" ")[1], child.clickEvent().value()));
+        }
+        Assertions.assertEquals(Map.of("50", "/deathchest teleport Steve 1", "100", "/deathchest teleport Steve 2"), buttons);
+
+        // Chests of older versions are not in the history
+        plugin.createDeathChest(new Location(world, 150, 10, 7), 5, -1, player, new ItemStack(Material.DIAMOND));
+        String messages = execute(player, "deathchest list");
+        Assertions.assertTrue(messages.lines().filter(line -> line.contains("150 10 7")).noneMatch(line -> line.contains("[Teleport]")), messages);
+        Assertions.assertEquals(2, messages.lines().filter(line -> line.contains("[Teleport]")).count(), messages);
     }
 
     @Test

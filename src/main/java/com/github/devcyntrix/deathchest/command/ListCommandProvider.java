@@ -3,7 +3,12 @@ package com.github.devcyntrix.deathchest.command;
 import cloud.commandframework.Command;
 import com.github.devcyntrix.deathchest.DeathChestPlugin;
 import com.github.devcyntrix.deathchest.feature.chest.DeathChestModel;
+import com.github.devcyntrix.deathchest.feature.history.ChestHistoryService;
 import com.github.devcyntrix.deathchest.feature.placeholder.PlaceholderService;
+import net.kyori.adventure.audience.Audience;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.event.ClickEvent;
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
@@ -41,11 +46,18 @@ public class ListCommandProvider implements CommandProvider {
                         return;
                     }
 
+                    // The ids are only available in the history
+                    ChestHistoryService historyService = player.hasPermission("deathchest.command.teleport") ? plugin.getChestHistoryService() : null;
+                    Audience audience = plugin.getAudience(player);
                     PlaceholderService placeholderService = plugin.getPlaceHolderService();
                     player.sendMessage(plugin.getPrefix() + "§7Your death chests:");
                     for (DeathChestModel model : chests) {
                         String remaining = model.isExpiring() ? "disappears in §c${duration}" : "never disappears";
-                        player.sendMessage(placeholderService.replace(model, "§8- §f${x} ${y} ${z} §7in §f${world_alias}§7, " + remaining));
+                        Component line = LegacyComponentSerializer.legacySection().deserialize(placeholderService.replace(model, "§8- §f${x} ${y} ${z} §7in §f${world_alias}§7, " + remaining));
+                        Integer id = historyService != null ? historyService.getId(model) : null;
+                        if (id != null)
+                            line = line.append(CommandButton.create("Teleport", ClickEvent::runCommand, "/deathchest teleport %s %d".formatted(player.getName(), id)));
+                        audience.sendMessage(line);
                     }
                 });
     }

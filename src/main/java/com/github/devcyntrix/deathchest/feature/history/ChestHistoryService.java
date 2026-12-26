@@ -142,6 +142,15 @@ public class ChestHistoryService implements Closeable {
         return store.getIds(owner);
     }
 
+    /**
+     * @return the id of the chest or null if it isn't in the history, for example because it was created by an older version
+     */
+    public @Nullable Integer getId(@NotNull DeathChestModel model) {
+        if (model.getOwner() == null)
+            return null;
+        return store.getId(model.getOwner().getUniqueId(), model.getCreatedAt());
+    }
+
     public @NotNull List<ChestHistoryEntry> getEntries(@NotNull UUID owner) {
         return store.getIds(owner).stream()
                 .map(id -> store.getEntry(owner, id))

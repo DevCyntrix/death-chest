@@ -3,7 +3,7 @@
 + Command "/deathchest history <player>" added
 + Command "/deathchest inspect <player> <id>" added to view the items before restoring them
 + Command "/deathchest restore <player> <id>" added
-+ Command "/deathchest teleport <player> <id>" added to teleport to a death chest
++ Command "/deathchest teleport <player> <id>" added to teleport to a death chest. "/deathchest list" and "history" have a button for it
 + Command "/deathchest list" added. It shows players the locations of their death chests
 + Command "/deathchest help" added
 * Fix the bug that looted chests were full again after a server crash
