@@ -30,7 +30,7 @@ public class RestoreCommandProvider implements CommandProvider {
                 .handler(commandContext -> {
                     CommandSender sender = commandContext.getSender();
                     OfflinePlayer player = commandContext.get("player");
-                    long id = commandContext.get("id");
+                    int id = commandContext.get("id");
 
                     ChestHistoryService historyService = plugin.getChestHistoryService();
                     if (historyService == null) {

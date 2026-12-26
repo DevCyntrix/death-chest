@@ -1,7 +1,7 @@
 package com.github.devcyntrix.deathchest.command.admin.history;
 
 import cloud.commandframework.arguments.CommandArgument;
-import cloud.commandframework.arguments.standard.LongArgument;
+import cloud.commandframework.arguments.standard.IntegerArgument;
 import com.github.devcyntrix.deathchest.DeathChestPlugin;
 import com.github.devcyntrix.deathchest.feature.history.ChestHistoryService;
 import org.bukkit.OfflinePlayer;
@@ -17,8 +17,9 @@ final class ChestIdArgument {
     private ChestIdArgument() {
     }
 
-    static CommandArgument<CommandSender, Long> of(DeathChestPlugin plugin, String name) {
-        return LongArgument.<CommandSender>builder(name)
+    static CommandArgument<CommandSender, Integer> of(DeathChestPlugin plugin, String name) {
+        return IntegerArgument.<CommandSender>builder(name)
+                .withMin(1)
                 .withSuggestionsProvider((context, input) -> {
                     ChestHistoryService historyService = plugin.getChestHistoryService();
                     OfflinePlayer player = context.getOrDefault("player", null);

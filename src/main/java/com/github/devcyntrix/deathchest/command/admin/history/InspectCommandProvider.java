@@ -38,7 +38,7 @@ public class InspectCommandProvider implements CommandProvider {
                     }
 
                     OfflinePlayer player = commandContext.get("player");
-                    ChestHistoryEntry entry = historyService.getEntry(player.getUniqueId(), commandContext.<Long>get("id"));
+                    ChestHistoryEntry entry = historyService.getEntry(player.getUniqueId(), commandContext.<Integer>get("id"));
                     if (entry == null) {
                         sender.sendMessage(plugin.getPrefix() + "§cDeath chest not found");
                         return;

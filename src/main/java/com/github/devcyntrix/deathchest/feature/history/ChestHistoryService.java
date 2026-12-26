@@ -109,7 +109,7 @@ public class ChestHistoryService implements Closeable {
     public boolean synchronize(@NotNull DeathChestModel model, long savedAt) {
         if (model.getOwner() == null)
             return true;
-        ChestHistoryEntry entry = store.getEntry(model.getOwner().getUniqueId(), model.getCreatedAt());
+        ChestHistoryEntry entry = store.getEntryByCreation(model.getOwner().getUniqueId(), model.getCreatedAt());
         if (entry == null || entry.updatedAt() <= savedAt)
             return true;
         if (entry.destroyedAt() > 0 || entry.restoredAt() > 0 || entry.items().isEmpty())
@@ -128,6 +128,7 @@ public class ChestHistoryService implements Closeable {
                 .map(ItemStack::clone)
                 .toList();
         return new ChestHistoryEntry(
+                0, // The store knows the id
                 model.getOwner().getUniqueId(),
                 model.getWorld().getName(), location.getBlockX(), location.getBlockY(), location.getBlockZ(),
                 model.getCreatedAt(), model.getExpireAt(),
@@ -137,7 +138,7 @@ public class ChestHistoryService implements Closeable {
         );
     }
 
-    public @NotNull List<Long> getIds(@NotNull UUID owner) {
+    public @NotNull List<Integer> getIds(@NotNull UUID owner) {
         return store.getIds(owner);
     }
 
@@ -148,7 +149,7 @@ public class ChestHistoryService implements Closeable {
                 .toList();
     }
 
-    public @Nullable ChestHistoryEntry getEntry(@NotNull UUID owner, long id) {
+    public @Nullable ChestHistoryEntry getEntry(@NotNull UUID owner, int id) {
         return store.getEntry(owner, id);
     }
 

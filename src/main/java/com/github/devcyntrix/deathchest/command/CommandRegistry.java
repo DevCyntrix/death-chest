@@ -12,6 +12,7 @@ import com.github.devcyntrix.deathchest.command.admin.ReloadCommandProvider;
 import com.github.devcyntrix.deathchest.command.admin.history.HistoryCommandProvider;
 import com.github.devcyntrix.deathchest.command.admin.history.InspectCommandProvider;
 import com.github.devcyntrix.deathchest.command.admin.history.RestoreCommandProvider;
+import com.github.devcyntrix.deathchest.command.admin.history.TeleportCommandProvider;
 import com.github.devcyntrix.deathchest.command.admin.report.*;
 import org.bukkit.command.CommandSender;
 
@@ -50,6 +51,7 @@ public class CommandRegistry {
         register(root.literal("history"), new HistoryCommandProvider(plugin), "Lists the latest death chests of a player");
         register(root.literal("inspect"), new InspectCommandProvider(plugin), "Shows the items of a previous death chest");
         register(root.literal("restore"), new RestoreCommandProvider(plugin), "Restores a previous death chest");
+        register(root.literal("teleport", "tp"), new TeleportCommandProvider(plugin), "Teleports you to a death chest of a player");
 
         Command.Builder<CommandSender> report = new ReportCommandProvider().provide(root.literal("report"));
         commandManager.command(report);

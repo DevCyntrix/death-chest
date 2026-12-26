@@ -71,6 +71,8 @@ public class HistoryCommandProvider implements CommandProvider {
                 });
         if (!entry.items().isEmpty())
             line = line.append(createButton("View", ClickEvent::runCommand, "/deathchest inspect %s %d".formatted(player.getName(), entry.id())));
+        if (state != ChestHistoryService.State.WORLD_NOT_LOADED)
+            line = line.append(createButton("Teleport", ClickEvent::runCommand, "/deathchest teleport %s %d".formatted(player.getName(), entry.id())));
         if (state == ChestHistoryService.State.LOST || state == ChestHistoryService.State.REMOVED)
             line = line.append(createButton("Restore", ClickEvent::suggestCommand, "/deathchest restore %s %d".formatted(player.getName(), entry.id())));
         return line;

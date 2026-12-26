@@ -43,6 +43,9 @@ permissions:
   'deathchest.command.restore':
     description: 'The permission to restore a previous death chest of a player'
     default: op
+  'deathchest.command.teleport':
+    description: 'The permission to teleport to a death chest of a player'
+    default: op
   'deathchest.update':
     description: 'Notifies the player about plugin updates.'
     default: op
@@ -57,3 +60,4 @@ permissions:
       - 'deathchest.command.list'
       - 'deathchest.command.inspect'
       - 'deathchest.command.restore'
+      - 'deathchest.command.teleport'

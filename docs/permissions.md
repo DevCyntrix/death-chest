@@ -8,6 +8,7 @@
 | `deathchest.command.history`       | Permits to list the latest death chests of a player                                                                   | Operators |
 | `deathchest.command.inspect`       | Permits to view the items of a previous death chest of a player                                                       | Operators |
 | `deathchest.command.restore`       | Permits to restore a previous death chest of a player                                                                 | Operators |
+| `deathchest.command.teleport`      | Permits to teleport to a death chest of a player                                                                      | Operators |
 | `deathchest.command.deleteinworld` | Permits to delete all death chests in a world                                                                         | Operators |
 | `deathchest.command.blacklist`     | Permits to open the item blacklist                                                                                    | Operators |
 | `deathchest.command.reload`        | Permits to reload the configuration                                                                                   | Operators |

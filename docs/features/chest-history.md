@@ -7,6 +7,9 @@ Every death chest of a player is saved immediately after the death and every tim
 | `/deathchest history <player>`       | `deathchest.command.history` | Lists the latest death chests of the player |
 | `/deathchest inspect <player> <id>`  | `deathchest.command.inspect` | Shows the items without taking them out     |
 | `/deathchest restore <player> <id>`  | `deathchest.command.restore` | Restores the death chest                    |
+| `/deathchest teleport <player> <id>` | `deathchest.command.teleport` | Teleports you next to the death chest      |
+
+The death chests of every player are numbered (1, 2, 3, ...). The number of a chest never changes.
 
 To avoid duplicated items, only the items which were still in the chest are restored.
 

@@ -120,9 +120,10 @@ public class ChestHistoryTest {
 
         // Reads the files without closing the plugin like after a crash
         try (ChestHistoryStore store = new ChestHistoryStore(new File(plugin.getDataFolder(), "history"), 10, plugin.getLogger())) {
-            Assertions.assertEquals(List.of(model.getCreatedAt()), store.getIds(player.getUniqueId()));
-            ChestHistoryEntry entry = store.getEntry(player.getUniqueId(), model.getCreatedAt());
+            Assertions.assertEquals(List.of(1), store.getIds(player.getUniqueId()));
+            ChestHistoryEntry entry = store.getEntry(player.getUniqueId(), 1);
             Assertions.assertNotNull(entry);
+            Assertions.assertEquals(entry, store.getEntryByCreation(player.getUniqueId(), model.getCreatedAt()));
             Assertions.assertEquals(List.of(createSword(), new ItemStack(Material.DIAMOND, 5)), entry.items());
             Assertions.assertEquals(model.getExpireAt(), entry.expireAt());
             Assertions.assertEquals(model.getLocation(), new Location(world, entry.x(), entry.y(), entry.z()));
@@ -283,7 +284,7 @@ public class ChestHistoryTest {
     @Test
     @DisplayName("Chest of an unloaded world cannot be restored")
     public void unloadedWorld() {
-        ChestHistoryEntry entry = new ChestHistoryEntry(player.getUniqueId(), "missing", 0, 0, 0, 1000, -1, false, List.of(new ItemStack(Material.DIAMOND)), 0, 0, 0);
+        ChestHistoryEntry entry = new ChestHistoryEntry(0, player.getUniqueId(), "missing", 0, 0, 0, 1000, -1, false, List.of(new ItemStack(Material.DIAMOND)), 0, 0, 0);
         Assertions.assertEquals(ChestHistoryService.State.WORLD_NOT_LOADED, history().getState(entry));
         Assertions.assertThrows(IllegalStateException.class, () -> history().restore(entry));
     }
@@ -291,13 +292,34 @@ public class ChestHistoryTest {
     @Test
     @DisplayName("Oldest chests are deleted")
     public void limit() {
-        ChestHistoryEntry template = new ChestHistoryEntry(player.getUniqueId(), "world", 0, 0, 0, 0, -1, false, List.of(new ItemStack(Material.DIAMOND)), 0, 0, 0);
+        ChestHistoryEntry template = new ChestHistoryEntry(0, player.getUniqueId(), "world", 0, 0, 0, 0, -1, false, List.of(new ItemStack(Material.DIAMOND)), 0, 0, 0);
         try (ChestHistoryStore store = new ChestHistoryStore(new File(plugin.getDataFolder(), "limit"), 3, plugin.getLogger())) {
-            for (long id = 1; id <= 12; id++) {
-                store.add(new ChestHistoryEntry(template.owner(), "world", 0, 0, 0, id, -1, false, template.items(), 0, 0, 0));
+            for (long createdAt = 1; createdAt <= 12; createdAt++) {
+                store.add(new ChestHistoryEntry(0, template.owner(), "world", 0, 0, 0, createdAt, -1, false, template.items(), 0, 0, 0));
             }
-            Assertions.assertEquals(List.of(12L, 11L, 10L), store.getIds(player.getUniqueId()));
+            Assertions.assertEquals(List.of(12, 11, 10), store.getIds(player.getUniqueId()));
         }
+    }
+
+    @Test
+    @DisplayName("The id of a chest never changes")
+    public void stableIds() {
+        DeathChestModel first = die(new ItemStack(Material.DIAMOND));
+        history().add(first); // The same chest doesn't get another id
+        long firstCreatedAt = first.getCreatedAt();
+        Assertions.assertEquals(1, latestEntry().id());
+
+        for (int id = 2; id <= 4; id++) {
+            history().add(plugin.createDeathChest(new Location(world, id * 5, 5, 0), firstCreatedAt + id, -1, player, new ItemStack(Material.EMERALD, id)));
+        }
+        Assertions.assertEquals(List.of(4, 3, 2, 1), history().getIds(player.getUniqueId()));
+        Assertions.assertEquals(firstCreatedAt, history().getEntry(player.getUniqueId(), 1).createdAt());
+        Assertions.assertEquals(List.of(new ItemStack(Material.EMERALD, 3)), history().getEntry(player.getUniqueId(), 3).items());
+
+        // Another player has own ids
+        PlayerMock other = server.addPlayer("Alex");
+        history().add(plugin.createDeathChest(new Location(world, 30, 5, 0), firstCreatedAt, -1, other, new ItemStack(Material.DIAMOND)));
+        Assertions.assertEquals(List.of(1), history().getIds(other.getUniqueId()));
     }
 
     @Test
@@ -314,7 +336,8 @@ public class ChestHistoryTest {
     public void commands() {
         die(new ItemStack(Material.DIAMOND, 5));
         loseChests();
-        long id = latestEntry().id();
+        int id = latestEntry().id();
+        Assertions.assertEquals(1, id);
         PlayerMock admin = server.addPlayer("Admin");
         player.disconnect();
 
@@ -327,7 +350,7 @@ public class ChestHistoryTest {
         for (String message = admin.nextMessage(); message != null; message = admin.nextMessage()) {
             messages.append(message).append('\n');
         }
-        Assertions.assertTrue(messages.toString().contains(String.valueOf(id)), messages.toString());
+        Assertions.assertTrue(messages.toString().contains("1: "), messages.toString());
         Assertions.assertTrue(messages.toString().contains("lost"), messages.toString());
 
         server.dispatchCommand(admin, "deathchest restore Steve " + id);

@@ -7,9 +7,11 @@ import com.github.devcyntrix.deathchest.api.report.Report;
 import com.github.devcyntrix.deathchest.api.report.ReportStore;
 import com.github.devcyntrix.deathchest.config.DeathChestConfig;
 import com.github.devcyntrix.deathchest.feature.chest.DeathChestModel;
+import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
+import org.bukkit.block.BlockFace;
 import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.event.inventory.DragType;
@@ -125,8 +127,8 @@ public class CommandTest {
     @Test
     @DisplayName("inspect needs a permission")
     public void inspectWithoutPermission() {
-        DeathChestModel model = createChest(player, 0, -1);
-        execute(player, "deathchest inspect Steve " + model.getCreatedAt());
+        createChest(player, 0, -1);
+        execute(player, "deathchest inspect Steve 1");
         Assertions.assertNotEquals(9, player.getOpenInventory().getTopInventory() == null ? 0 : player.getOpenInventory().getTopInventory().getSize());
     }
 
@@ -134,7 +136,7 @@ public class CommandTest {
     @DisplayName("Items cannot be taken out of the inspection")
     public void inspect() {
         DeathChestModel model = createChest(player, 0, -1);
-        execute(admin, "deathchest inspect Steve " + model.getCreatedAt());
+        execute(admin, "deathchest inspect Steve 1");
 
         Inventory inventory = admin.getOpenInventory().getTopInventory();
         Assertions.assertNotSame(model.getInventory(), inventory);
@@ -154,8 +156,8 @@ public class CommandTest {
     @Test
     @DisplayName("Inspection is closed if the plugin is disabled")
     public void inspectionIsClosedOnDisable() {
-        DeathChestModel model = createChest(player, 0, -1);
-        execute(admin, "deathchest inspect Steve " + model.getCreatedAt());
+        createChest(player, 0, -1);
+        execute(admin, "deathchest inspect Steve 1");
         Inventory inventory = admin.getOpenInventory().getTopInventory();
         Assertions.assertTrue(inventory.contains(Material.DIAMOND));
 
@@ -208,5 +210,55 @@ public class CommandTest {
 
         execute(admin, "deathchest blacklist");
         Assertions.assertSame(plugin.getBlacklist().getInventory(), admin.getOpenInventory().getTopInventory());
+    }
+
+    @Test
+    @DisplayName("teleport moves the admin next to the chest")
+    public void teleport() {
+        world.getBlockAt(100, 9, 7).getRelative(BlockFace.EAST).setType(Material.STONE);
+        createChest(player, 100, -1);
+        Location start = player.getLocation();
+        execute(player, "deathchest teleport Steve 1");
+        Assertions.assertEquals(start, player.getLocation(), "Command is available without permission");
+
+        for (String command : List.of("teleport", "tp")) {
+            admin.teleport(start);
+            Assertions.assertTrue(execute(admin, "deathchest " + command + " Steve 1").contains("teleported"));
+            Location location = admin.getLocation();
+            Assertions.assertEquals(world, location.getWorld());
+            Assertions.assertTrue(location.distance(new Location(world, 100.5, 10, 7.5)) <= 1.01, location.toString());
+            Assertions.assertTrue(location.getBlock().isEmpty());
+        }
+        Assertions.assertTrue(execute(admin, "deathchest tp Steve 5").contains("not found"));
+    }
+
+    @Test
+    @DisplayName("teleport tells if the chest doesn't exist anymore")
+    public void teleportToDestroyedChest() {
+        plugin.getDeathChestService().destroyChest(createChest(player, 100, -1));
+        world.getBlockAt(100, 9, 7).setType(Material.STONE);
+        Assertions.assertTrue(execute(admin, "deathchest tp Steve 1").contains("doesn't exist anymore"));
+    }
+
+    @Test
+    @DisplayName("teleport is refused if there is no safe position")
+    public void unsafeTeleport() {
+        for (int x = -3; x <= 3; x++) {
+            for (int y = -3; y <= 3; y++) {
+                for (int z = -3; z <= 3; z++) {
+                    world.getBlockAt(100 + x, 10 + y, 7 + z).setType(Material.LAVA);
+                }
+            }
+        }
+        createChest(player, 100, -1);
+        Location start = admin.getLocation();
+
+        admin.setGameMode(GameMode.SURVIVAL);
+        Assertions.assertTrue(execute(admin, "deathchest tp Steve 1").contains("no safe position"));
+        Assertions.assertEquals(start, admin.getLocation());
+
+        admin.setGameMode(GameMode.SPECTATOR);
+        execute(admin, "deathchest tp Steve 1");
+        Assertions.assertEquals(new Location(world, 100.5, 11, 7.5), admin.getLocation());
     }
 }
