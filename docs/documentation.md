@@ -1,13 +1,23 @@
 ---
-description: This is the documation of the deathchest plugin
+description: This is the documentation of the deathchest plugin
 ---
 
 # Documentation
 
 ## Features
 
-{% content-ref url="broken-reference" %}
-[Broken link](broken-reference)
+{% content-ref url="features/claim-protections.md" %}
+[claim-protections.md](features/claim-protections.md)
+{% endcontent-ref %}
+
+## Commands and permissions
+
+{% content-ref url="commands.md" %}
+[commands.md](commands.md)
+{% endcontent-ref %}
+
+{% content-ref url="permissions.md" %}
+[permissions.md](permissions.md)
 {% endcontent-ref %}
 
 ## Frequently asked questions (FAQ)
@@ -19,5 +29,5 @@ description: This is the documation of the deathchest plugin
 ## Discord
 
 {% embed url="https://discord.gg/xV4fswZrEa" %}
-Joining our Disocrd server
+Join our Discord server
 {% endembed %}

@@ -21,7 +21,7 @@ Add the dependency
 <dependency>
     <groupId>com.github.DevCyntrix</groupId>
     <artifactId>death-chest</artifactId>
-    <version>Tag</version>
+    <version>NEWEST-VERSION</version>
 </dependency>
 ```
 
@@ -59,7 +59,7 @@ dependencies {
 
 ## Integration
 
-You should add the plugin to your dependency list of your plugin.
+You should add DeathChest to the dependency list of your plugin.
 
 ### Add it as a dependency
 
@@ -89,7 +89,7 @@ public class TestPlugin extends JavaPlugin {
     public void onEnable() {
         DeathChestService load = getServer().getServicesManager().load(DeathChestService.class);
         if (load != null) {
-            DeathChest chest = load.createDeathChest(location, items); // This creates a new chest with the items in the world
+            DeathChestModel chest = load.createDeathChest(location, items); // This creates a new chest with the items in the world
         }
     }
 

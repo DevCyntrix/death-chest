@@ -1,5 +1,5 @@
 ---
-description: Documenation of the inventory which opens if you right click the death chest
+description: Documentation of the inventory which opens if you right-click the death chest
 ---
 
 # Inventory
