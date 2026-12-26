@@ -3,6 +3,7 @@
 * [Death Chest](README.md)
 * [Documentation](documentation.md)
 * [Installation](installation.md)
+* [Commands](commands.md)
 * [Permissions](permissions.md)
 
 ## Features
@@ -20,6 +21,7 @@
 * [World filter](features/world-filter.md)
 * [Blast protection](features/blast-protection.md)
 * [Thief Protection](features/chest-protection.md)
+* [Chest history](features/chest-history.md)
 * [PlaceHolder API](features/placeholder-api.md)
 * [Duration Format](features/duration-format.md)
 

@@ -9,20 +9,26 @@ import com.github.devcyntrix.deathchest.feature.expiration.ExpirationChestListen
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.enchantments.Enchantment;
+import org.bukkit.event.world.WorldUnloadEvent;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.io.TempDir;
 import org.mockbukkit.mockbukkit.MockBukkit;
 import org.mockbukkit.mockbukkit.ServerMock;
+import org.mockbukkit.mockbukkit.entity.PlayerMock;
 import org.mockbukkit.mockbukkit.world.WorldMock;
 
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.lang.reflect.Field;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -70,10 +76,24 @@ public class ChestStorageTest {
         this.store = new YamlStore();
         this.store.init(plugin, store.getDefaultOptions());
         this.service = new DeathChestService(plugin, plugin.getLogger(), null, store);
+        usePluginService(this.service);
         this.service.registerAdapter(new BlockCreationChestListener(plugin));
         this.service.registerAdapter(new ExpirationChestListener(plugin));
         this.service.loadChests();
         this.server.getScheduler().performOneTick();
+    }
+
+    /**
+     * The plugin uses the memory store in tests. The tasks of the chests have to use the service with the yaml store instead.
+     */
+    private void usePluginService(DeathChestService service) {
+        try {
+            Field field = DeathChestPlugin.class.getDeclaredField("deathChestService");
+            field.setAccessible(true);
+            field.set(plugin, service);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     private void stop() throws IOException {
@@ -218,5 +238,137 @@ public class ChestStorageTest {
         server.removeWorld(world);
         stop();
         Assertions.assertEquals(1, countSavedChests());
+    }
+
+    @Test
+    @DisplayName("All properties of a chest are restored")
+    public void propertiesAreRestored() throws IOException {
+        ItemStack sword = new ItemStack(Material.DIAMOND_SWORD);
+        ItemMeta meta = sword.getItemMeta();
+        meta.setDisplayName("Excalibur");
+        meta.setLore(List.of("Epic"));
+        meta.addEnchant(Enchantment.UNBREAKING, 3, true);
+        sword.setItemMeta(meta);
+
+        PlayerMock owner = server.addPlayer();
+        Location location = new Location(world, 0, 10, 0);
+        long createdAt = System.currentTimeMillis();
+        long expireAt = createdAt + 3_600_000;
+
+        start();
+        service.createChest(location, createdAt, expireAt, owner, true, sword, new ItemStack(Material.DIAMOND, 64));
+        server.getScheduler().performOneTick();
+        restart();
+
+        DeathChestModel model = service.getChest(location);
+        Assertions.assertNotNull(model);
+        Assertions.assertEquals(createdAt, model.getCreatedAt());
+        Assertions.assertEquals(expireAt, model.getExpireAt());
+        Assertions.assertTrue(model.isProtected());
+        Assertions.assertNotNull(model.getOwner());
+        Assertions.assertEquals(owner.getUniqueId(), model.getOwner().getUniqueId());
+        Assertions.assertTrue(model.getInventory().contains(sword));
+        Assertions.assertTrue(model.getInventory().contains(Material.DIAMOND, 64));
+        Assertions.assertEquals(65, countItems(model));
+    }
+
+    @Test
+    @DisplayName("Chests which expired while the server was offline are removed")
+    public void offlineExpiredChestsAreRemoved() throws IOException {
+        Map<String, Object> expired = new HashMap<>(entry(0, 1000, new ItemStack(Material.DIAMOND, 5)));
+        expired.put("expireAt", 2000L);
+        writeFile(List.of(expired, entry(1, 1000, new ItemStack(Material.EMERALD, 5))));
+
+        start();
+        server.getScheduler().performTicks(5);
+        Assertions.assertNull(service.getChest(new Location(world, 0, 10, 0)));
+        Assertions.assertNotNull(service.getChest(new Location(world, 1, 10, 0)));
+        Assertions.assertTrue(new Location(world, 0, 10, 0).getBlock().isEmpty());
+        stop();
+        Assertions.assertEquals(1, countSavedChests());
+    }
+
+    @Test
+    @DisplayName("Blocks are restored while the server is offline")
+    public void blocksAreRestoredOnShutdown() throws IOException {
+        Location location = new Location(world, 0, 10, 0);
+        location.getBlock().setType(Material.WATER);
+
+        start();
+        createChest(0);
+        Assertions.assertEquals(Material.CHEST, location.getBlock().getType());
+        stop();
+        Assertions.assertEquals(Material.WATER, location.getBlock().getType());
+        start();
+        Assertions.assertEquals(Material.CHEST, location.getBlock().getType());
+        loot(service.getChest(location));
+        Assertions.assertEquals(Material.WATER, location.getBlock().getType());
+    }
+
+    @Test
+    @DisplayName("Chests stay if the unloading of the world is cancelled")
+    public void cancelledWorldUnload() {
+        DeathChestModel model = plugin.createDeathChest(new Location(world, 0, 10, 0), new ItemStack(Material.DIAMOND));
+        WorldUnloadEvent event = new WorldUnloadEvent(world);
+        event.setCancelled(true);
+        server.getPluginManager().callEvent(event);
+        Assertions.assertEquals(List.of(model), plugin.getChests(world).toList());
+
+        server.getPluginManager().callEvent(new WorldUnloadEvent(world));
+        Assertions.assertEquals(0, plugin.getChests(world).count());
+    }
+
+    private DeathChestModel createOwnedChest() {
+        DeathChestModel model = service.createChest(new Location(world, 0, 10, 0), System.currentTimeMillis(), -1, server.addPlayer(), false, new ItemStack(Material.DIAMOND, 5), new ItemStack(Material.EMERALD, 2));
+        plugin.getChestHistoryService().add(model);
+        server.getScheduler().performOneTick();
+        return model;
+    }
+
+    private void waitForNextMillisecond() {
+        long time = System.currentTimeMillis();
+        while (System.currentTimeMillis() == time) {
+            Thread.onSpinWait();
+        }
+    }
+
+    @Test
+    @DisplayName("Looted chests don't come back after a server crash")
+    public void lootedChestAfterCrash() throws IOException {
+        start();
+        createOwnedChest();
+        restart();
+        waitForNextMillisecond();
+        loot(service.getChests().iterator().next());
+
+        start(); // The server crashed without saving the chests
+        Assertions.assertTrue(service.getChests().isEmpty());
+    }
+
+    @Test
+    @DisplayName("Taken items don't come back after a server crash")
+    public void partiallyLootedChestAfterCrash() throws IOException {
+        start();
+        createOwnedChest();
+        restart();
+        waitForNextMillisecond();
+        DeathChestModel model = service.getChests().iterator().next();
+        model.getInventory().remove(Material.DIAMOND);
+        plugin.getChestHistoryService().update(model);
+
+        start(); // The server crashed without saving the chests
+        DeathChestModel loaded = service.getChests().iterator().next();
+        Assertions.assertFalse(loaded.getInventory().contains(Material.DIAMOND));
+        Assertions.assertTrue(loaded.getInventory().contains(Material.EMERALD, 2));
+    }
+
+    @Test
+    @DisplayName("Storage has priority over an older history")
+    public void storageIsNewerThanHistory() throws IOException {
+        start();
+        createOwnedChest().getInventory().addItem(new ItemStack(Material.GOLD_INGOT, 3)); // For example by another plugin
+        waitForNextMillisecond();
+        restart();
+        Assertions.assertTrue(service.getChests().iterator().next().getInventory().contains(Material.GOLD_INGOT, 3));
     }
 }

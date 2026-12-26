@@ -20,6 +20,10 @@ import com.github.devcyntrix.deathchest.feature.chest.store.YamlStore;
 import com.github.devcyntrix.deathchest.feature.chest.views.BlockCreationChestListener;
 import com.github.devcyntrix.deathchest.feature.chest.views.CloseInventoryChestListener;
 import com.github.devcyntrix.deathchest.feature.expiration.ExpirationChestListener;
+import com.github.devcyntrix.deathchest.feature.history.ChestHistoryListener;
+import com.github.devcyntrix.deathchest.feature.history.ChestHistoryService;
+import com.github.devcyntrix.deathchest.feature.history.ChestHistoryStore;
+import com.github.devcyntrix.deathchest.feature.history.ChestInspectionService;
 import com.github.devcyntrix.deathchest.feature.hologram.HologramService;
 import com.github.devcyntrix.deathchest.feature.hologram.HologramChestListener;
 import com.github.devcyntrix.deathchest.feature.lastchest.LastDeathChestListener;
@@ -107,6 +111,10 @@ public class DeathChestPlugin extends JavaPlugin implements com.github.devcyntri
     private DeathChestService deathChestService;
 
     private LastSafeLocationService lastSafeLocationService;
+
+    @Nullable
+    private ChestHistoryService chestHistoryService;
+    private ChestInspectionService chestInspectionService;
 
     private BukkitAudiences audiences;
 
@@ -196,6 +204,17 @@ public class DeathChestPlugin extends JavaPlugin implements com.github.devcyntri
                 getLogger().log(Level.SEVERE, "Failed to close the death chest storage", e);
             }
             this.deathChestStore = null;
+        }
+
+        if (this.chestInspectionService != null) {
+            this.chestInspectionService.close();
+            this.chestInspectionService = null;
+        }
+
+        // Saves the remaining changes of the chest history
+        if (this.chestHistoryService != null) {
+            this.chestHistoryService.close();
+            this.chestHistoryService = null;
         }
 
         // Disable the audit system
@@ -301,6 +320,18 @@ public class DeathChestPlugin extends JavaPlugin implements com.github.devcyntri
         debug(0, "Setting up the last safe location controller...");
         this.lastSafeLocationService = new LastSafeLocationService(this);
         this.lastDeathChestService = new LastDeathChestService();
+
+        this.chestInspectionService = new ChestInspectionService();
+        pluginManager.registerEvents(this.chestInspectionService, this);
+
+        ChestHistoryOptions chestHistoryOptions = getDeathChestConfig().chestHistoryOptions();
+        if (chestHistoryOptions.enabled()) {
+            debug(0, "Using chest history");
+            ChestHistoryStore store = new ChestHistoryStore(new File(getDataFolder(), "history"), chestHistoryOptions.maxChestsPerPlayer(), getLogger());
+            this.chestHistoryService = new ChestHistoryService(this, store);
+            pluginManager.registerEvents(new ChestHistoryListener(this, this.chestHistoryService, isTest() ? player -> {
+            } : Player::saveData), this);
+        }
 
         try {
             debug(0, "Using death chest yaml storage");
@@ -564,6 +595,17 @@ public class DeathChestPlugin extends JavaPlugin implements com.github.devcyntri
 
     public DeathChestService getDeathChestService() {
         return deathChestService;
+    }
+
+    /**
+     * @return the history of the chests or null if it is disabled
+     */
+    public @Nullable ChestHistoryService getChestHistoryService() {
+        return chestHistoryService;
+    }
+
+    public ChestInspectionService getChestInspectionService() {
+        return chestInspectionService;
     }
 
     public LastSafeLocationService getLastSafeLocationService() {

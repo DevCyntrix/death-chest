@@ -40,15 +40,19 @@ public class HologramChestListener implements ChestListener {
         Hologram hologram = controller.spawnHologram(holoPos, options.lineHeight());
         model.setHologram(hologram);
 
-        Map<HologramTextLine, String> blueprints = new LinkedHashMap<>(options.lines().size());
-        options.lines().forEach(line -> blueprints.put(hologram.appendLine(placeHolderService.replace(model, line)), line)); // A map of blueprints
+        Map<HologramTextLine, String> dynamicLines = new LinkedHashMap<>();
+        for (String line : options.lines()) {
+            String prepared = placeHolderService.prepare(model, line);
+            HologramTextLine textLine = hologram.appendLine(placeHolderService.render(model, prepared));
+            if (placeHolderService.isDynamic(prepared))
+                dynamicLines.put(textLine, prepared);
+        }
 
-        if (blueprints.isEmpty())
-            return;
-
-        plugin.debug(0, "Starting hologram updater...");
-        BukkitTask bukkitTask = new HologramRunnable(plugin, model, blueprints, placeHolderService).runTaskTimerAsynchronously(plugin, 20, 20);
-        model.getTasks().add(bukkitTask::cancel);
+        if (!dynamicLines.isEmpty()) {
+            plugin.debug(0, "Starting hologram updater...");
+            BukkitTask bukkitTask = new HologramRunnable(model, dynamicLines, placeHolderService).runTaskTimer(plugin, 20, 20);
+            model.getTasks().add(bukkitTask::cancel);
+        }
 
         if (!loaded)
             chunk.unload();

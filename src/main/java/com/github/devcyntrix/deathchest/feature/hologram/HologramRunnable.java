@@ -3,29 +3,33 @@ package com.github.devcyntrix.deathchest.feature.hologram;
 import com.github.devcyntrix.deathchest.feature.chest.DeathChestModel;
 import com.github.devcyntrix.deathchest.feature.placeholder.PlaceholderService;
 import com.github.devcyntrix.hologram.api.HologramTextLine;
-import org.bukkit.Bukkit;
-import org.bukkit.plugin.Plugin;
 import org.bukkit.scheduler.BukkitRunnable;
 
+import java.util.HashMap;
 import java.util.Map;
 
+/**
+ * Updates the hologram lines whose text can change. It has to run in the server thread.
+ */
 public class HologramRunnable extends BukkitRunnable {
 
-    private final Plugin plugin;
     private final DeathChestModel chest;
-    private final Map<HologramTextLine, String> blueprints;
+    private final Map<HologramTextLine, String> preparedLines;
+    private final Map<HologramTextLine, String> currentTexts = new HashMap<>();
     private final PlaceholderService controller;
 
-    public HologramRunnable(Plugin plugin, DeathChestModel chest, Map<HologramTextLine, String> blueprints, PlaceholderService controller) {
-        this.plugin = plugin;
+    public HologramRunnable(DeathChestModel chest, Map<HologramTextLine, String> preparedLines, PlaceholderService controller) {
         this.chest = chest;
-        this.blueprints = blueprints;
+        this.preparedLines = preparedLines;
         this.controller = controller;
     }
 
     @Override
     public void run() {
-        // Updates the hologram lines
-        Bukkit.getScheduler().runTask(plugin, () -> blueprints.forEach((line, text) -> line.rename(controller.replace(chest, text))));
+        preparedLines.forEach((line, prepared) -> {
+            String text = controller.render(chest, prepared);
+            if (!text.equals(currentTexts.put(line, text)))
+                line.rename(text);
+        });
     }
 }
