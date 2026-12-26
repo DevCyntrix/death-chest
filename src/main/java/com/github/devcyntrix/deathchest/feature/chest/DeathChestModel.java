@@ -21,6 +21,12 @@ import java.io.Closeable;
 import java.io.IOException;
 import java.util.*;
 
+/**
+ * Represents a placed death chest.
+ * <p>
+ * The model is mutable and stored in hash-based collections. Because of that it must not override equals and hashCode
+ * using its fields. Otherwise, the collections cannot find the model anymore after it has been changed.
+ */
 public final class DeathChestModel implements InventoryHolder {
 
     @Expose
@@ -254,17 +260,5 @@ public final class DeathChestModel implements InventoryHolder {
                 ", isDeleting=" + isDeleting +
                 ", tasks=" + tasks +
                 '}';
-    }
-
-    @Override
-    public boolean equals(Object o) {
-        if (o == null || getClass() != o.getClass()) return false;
-        DeathChestModel that = (DeathChestModel) o;
-        return createdAt == that.createdAt && expireAt == that.expireAt && isProtected == that.isProtected && isDeleting == that.isDeleting && Objects.equals(location, that.location) && Objects.equals(owner, that.owner) && Objects.equals(inventory, that.inventory) && Objects.equals(previous, that.previous) && Objects.equals(hologram, that.hologram) && Objects.equals(breakingEntityId, that.breakingEntityId) && Objects.equals(tasks, that.tasks);
-    }
-
-    @Override
-    public int hashCode() {
-        return Objects.hash(location, createdAt, expireAt, owner, isProtected, inventory, previous, hologram, breakingEntityId, isDeleting, tasks);
     }
 }

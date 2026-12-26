@@ -27,10 +27,12 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.Closeable;
+import java.io.IOException;
 import java.util.Collection;
 import java.util.Date;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.logging.Level;
 import java.util.logging.Logger;
 
 @Singleton
@@ -66,6 +68,12 @@ public class DeathChestService implements Closeable {
     }
 
     public void loadChests(World world) {
+        try {
+            this.storage.loadWorld(world);
+        } catch (IOException e) {
+            logger.log(Level.SEVERE, "Failed to load the death chests of the world \"" + world.getName() + "\". New chests in this world will not be saved.", e);
+        }
+
         this.storage.getChests(world)
                 .forEach(model -> {
                     for (ChestListener listener : listeners) {
@@ -84,6 +92,10 @@ public class DeathChestService implements Closeable {
     }
 
     public @NotNull DeathChestModel createChest(@NotNull Location location, long createdAt, long expireAt, @Nullable Player player, boolean isProtected, ItemStack @NotNull ... items) {
+        // Another chest at the same location would be replaced and its items would be lost
+        if (getChest(location) != null)
+            throw new IllegalStateException("There is already a death chest at " + location);
+
         DeathChestModel model = new DeathChestModel(location, createdAt, expireAt, player, isProtected);
         StringSubstitutor substitution = new StringSubstitutor(new ChestModelStringLookup(this, plugin.getDeathChestConfig(), model, durationFormatter));
 
@@ -212,6 +224,12 @@ public class DeathChestService implements Closeable {
             model.cancelTasks();
         }
         values.clear();
+
+        try {
+            this.storage.unloadWorld(world);
+        } catch (IOException e) {
+            logger.log(Level.SEVERE, "Failed to save the death chests of the world \"" + world.getName() + "\"", e);
+        }
     }
 
     public void saveChests() {

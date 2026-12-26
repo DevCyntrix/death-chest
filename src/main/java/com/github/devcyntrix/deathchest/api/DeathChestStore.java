@@ -17,6 +17,25 @@ public interface DeathChestStore extends Closeable {
 
     void init(DeathChestPlugin plugin, ConfigurationSection section) throws IOException;
 
+    /**
+     * Loads the chests of a world which has been loaded after the initialization of the store.
+     * Does nothing if the chests of the world are already loaded.
+     *
+     * @param world the loaded world
+     * @throws IOException if the chests cannot be read
+     */
+    default void loadWorld(@NotNull World world) throws IOException {
+    }
+
+    /**
+     * Saves the chests of a world and removes them from the store because the world is unloading.
+     *
+     * @param world the unloading world
+     * @throws IOException if the chests cannot be saved
+     */
+    default void unloadWorld(@NotNull World world) throws IOException {
+    }
+
     void put(DeathChestModel chest);
 
     void update(Collection<DeathChestModel> chests);

@@ -2,6 +2,7 @@ package com.github.devcyntrix.deathchest.feature.chest;
 
 import com.github.devcyntrix.deathchest.DeathChestPlugin;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.world.WorldLoadEvent;
 import org.bukkit.event.world.WorldUnloadEvent;
@@ -22,7 +23,7 @@ public class WorldUnloadListener implements Listener {
         plugin.getDeathChestService().loadChests(event.getWorld());
     }
 
-    @EventHandler
+    @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
     public void onWorldUnload(WorldUnloadEvent event) {
         plugin.getDeathChestService().unloadChests(event.getWorld(), true);
     }
