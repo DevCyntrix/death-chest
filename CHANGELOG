@@ -1,3 +1,17 @@
+3.0.2:
+* Fix the bug that chests and their items were duplicated after a server restart
+* Fix the bug that looted chests came back after a server restart
+* Fix the bug that the plugin could not start after a chest was looted and all saved chests were lost
+* Fix the "Invalid model" exception when a chest expires
+* Fix the bug that chests were lost in worlds which are loaded after the plugin (e.g. by Multiverse)
+* Fix the bug that a chest was replaced if the player dies again at the same location
+* Fix that the command "/deathchest deleteinworld" did not work and ignored the given world
+* Fix that chests could spawn in protected regions if multiple protection plugins deny it
+* Fix that the item blacklist removed items with a different name or lore
+* Fix the exception of the break animation if the server has a low TPS (Thanks to wangzhizhou)
+* Unreadable death-chests.yml files are not overwritten anymore. The plugin does not start until the file is fixed
++ Empty and duplicated chests of the versions 3.0.0 and 3.0.1 are removed automatically
+
 3.0.0:
 * Fix the bug that the chests spawns empty and the loot drops
 
