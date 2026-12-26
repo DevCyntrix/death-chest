@@ -48,12 +48,14 @@ import com.github.devcyntrix.deathchest.util.adapter.DurationAdapter;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.inject.Singleton;
+import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.platform.bukkit.BukkitAudiences;
 import org.bstats.bukkit.Metrics;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
+import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.event.HandlerList;
 import org.bukkit.inventory.ItemStack;
@@ -232,8 +234,10 @@ public class DeathChestPlugin extends JavaPlugin implements com.github.devcyntri
             this.compatibilityManager.disableCompatibilities();
         }
 
-        if (this.audiences != null)
+        if (this.audiences != null) {
             this.audiences.close();
+            this.audiences = null;
+        }
 
         // Unregister all listeners
         HandlerList.unregisterAll(this);
@@ -276,7 +280,6 @@ public class DeathChestPlugin extends JavaPlugin implements com.github.devcyntri
 
     private void initializeServices() {
         placeholderAPIEnabled = Bukkit.getPluginManager().isPluginEnabled("PlaceholderAPI");
-        this.audiences = BukkitAudiences.create(this);
 
         debug(0, "Creating hologram controller...");
         this.hologramService = new HologramService(this);
@@ -612,7 +615,25 @@ public class DeathChestPlugin extends JavaPlugin implements com.github.devcyntri
         return lastSafeLocationService;
     }
 
+    /**
+     * Returns the receiver for messages with components. Paper supports them without a library. The library doesn't work
+     * with the Adventure version of Paper 26.2 and newer, so it is only used if it is necessary (e.g. Spigot).
+     *
+     * @param sender the player or the console
+     * @return the audience of the sender
+     */
+    public @NotNull Audience getAudience(@NotNull CommandSender sender) {
+        if ((Object) sender instanceof Audience audience)
+            return audience;
+        return getAudiences().sender(sender);
+    }
+
+    /**
+     * Use {@link #getAudience(CommandSender)} to support newer Paper versions.
+     */
     public BukkitAudiences getAudiences() {
+        if (audiences == null)
+            audiences = BukkitAudiences.create(this);
         return audiences;
     }
 
