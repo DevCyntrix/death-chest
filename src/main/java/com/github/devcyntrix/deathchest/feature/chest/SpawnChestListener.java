@@ -157,7 +157,7 @@ public class SpawnChestListener implements Listener {
         if (changeDeathMessageOptions.enabled()) {
             plugin.debug(1, "Changing death message...");
             if (changeDeathMessageOptions.message() != null && lastSafePos.getWorld() != null) {
-                StringSubstitutor substitution = new StringSubstitutor(Map.of("x", lastSafePos.getBlockX(), "y", lastSafePos.getBlockY(), "z", lastSafePos.getBlockZ(), "world", lastSafePos.getWorld().getName(), "player_name", player.getName(), "player_display_name", player.getDisplayName()));
+                StringSubstitutor substitution = new StringSubstitutor(Map.of("x", lastSafePos.getBlockX(), "y", lastSafePos.getBlockY(), "z", lastSafePos.getBlockZ(), "world", lastSafePos.getWorld().getName(), "world_alias", config.worldAlias().getAlias(lastSafePos.getWorld().getName()), "player_name", player.getName(), "player_displayname", player.getDisplayName(), "player_display_name", player.getDisplayName()));
 
                 event.setDeathMessage(Arrays.stream(changeDeathMessageOptions.message()).map(substitution::replace).map(s -> {
                     if (DeathChestPlugin.isPlaceholderAPIEnabled()) {

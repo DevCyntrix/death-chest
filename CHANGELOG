@@ -16,6 +16,7 @@
 * Fix that the command "/deathchest deleteinworld" did not work and ignored the given world
 * Fix that chests could spawn in protected regions if multiple protection plugins deny it
 * Fix that the item blacklist removed items with a different name or lore
+* Fix that the placeholders ${player_displayname} and ${world_alias} did not work in the changed death message
 * Fix the exception of the break animation if the server has a low TPS (Thanks to wangzhizhou)
 * Unreadable death-chests.yml files are not overwritten anymore. The plugin does not start until the file is fixed
 + Empty and duplicated chests of the versions 3.0.0 and 3.0.1 are removed automatically

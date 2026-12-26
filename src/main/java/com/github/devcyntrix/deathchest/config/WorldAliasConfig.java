@@ -21,6 +21,6 @@ public record WorldAliasConfig(Map<String, Object> aliases) {
     }
 
     public @NotNull String getAlias(@NotNull String worldName) {
-        return (String) aliases.getOrDefault(worldName, worldName);
+        return String.valueOf(aliases.getOrDefault(worldName, worldName));
     }
 }
