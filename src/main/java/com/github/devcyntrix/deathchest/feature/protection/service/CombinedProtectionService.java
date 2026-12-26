@@ -19,8 +19,6 @@ public class CombinedProtectionService implements ProtectionService {
     @Override
     public boolean canBuild(@NotNull Player player, @NotNull Location location, @NotNull Material material) {
         return Arrays.stream(services)
-                .map(s -> s.canBuild(player, location, material))
-                .reduce(Boolean::equals)
-                .orElse(true); // Default is true
+                .allMatch(s -> s.canBuild(player, location, material)); // Default is true
     }
 }

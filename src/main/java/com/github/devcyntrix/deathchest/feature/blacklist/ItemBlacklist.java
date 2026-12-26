@@ -85,43 +85,28 @@ public class ItemBlacklist implements InventoryHolder {
     }
 
     /**
-     * Compares the lower item with the higher item
+     * Compares the lower item with the higher item. The lower item matches if it has all properties of the higher item.
      */
     public boolean compareItem(ItemStack higher, ItemStack lower) {
-        boolean result = Objects.equals(higher.getType(), lower.getType());
-        if (!result)
+        if (higher.getType() != lower.getType())
             return false;
 
-        result = higher.getItemMeta() == null || lower.getItemMeta() != null;
+        ItemMeta expected = higher.getItemMeta();
+        if (expected == null)
+            return true;
+        ItemMeta actual = lower.getItemMeta();
+        if (actual == null)
+            return false;
 
-        if (higher.getItemMeta() != null && result) {
-            ItemMeta meta = higher.getItemMeta();
-
-            result = !higher.getItemMeta().hasDisplayName() || lower.getItemMeta().hasDisplayName();
-
-            if (meta.hasDisplayName() && result) {
-                result = Objects.equals(meta.getDisplayName(), lower.getItemMeta().getDisplayName());
-            }
-
-            result = result && !higher.getItemMeta().hasLore() || lower.getItemMeta().hasLore();
-
-            if (meta.hasLore() && result) {
-                result = Objects.equals(meta.getLore(), lower.getItemMeta().getLore());
-            }
-
-            result = result && !higher.getItemMeta().hasCustomModelData() || lower.getItemMeta().hasCustomModelData();
-            if (meta.hasCustomModelData() && result) {
-                result = Objects.equals(meta.getCustomModelData(), lower.getItemMeta().getCustomModelData());
-            }
-
-            result = result && !higher.getItemMeta().hasAttributeModifiers() || lower.getItemMeta().hasAttributeModifiers();
-            if (meta.hasAttributeModifiers() && result) {
-                result = Objects.equals(meta.getAttributeModifiers(), lower.getItemMeta().getAttributeModifiers());
-            }
-
-            result = result && !higher.getItemMeta().isUnbreakable() || lower.getItemMeta().isUnbreakable();
-        }
-        return result;
+        if (expected.hasDisplayName() && !(actual.hasDisplayName() && Objects.equals(expected.getDisplayName(), actual.getDisplayName())))
+            return false;
+        if (expected.hasLore() && !(actual.hasLore() && Objects.equals(expected.getLore(), actual.getLore())))
+            return false;
+        if (expected.hasCustomModelData() && !(actual.hasCustomModelData() && expected.getCustomModelData() == actual.getCustomModelData()))
+            return false;
+        if (expected.hasAttributeModifiers() && !(actual.hasAttributeModifiers() && Objects.equals(expected.getAttributeModifiers(), actual.getAttributeModifiers())))
+            return false;
+        return !expected.isUnbreakable() || actual.isUnbreakable();
     }
 
     public void updateInventory() {

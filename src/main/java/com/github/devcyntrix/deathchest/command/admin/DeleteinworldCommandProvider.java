@@ -16,6 +16,7 @@ import org.bukkit.World;
 import org.bukkit.command.CommandSender;
 
 import java.util.Date;
+import java.util.List;
 import java.util.Map;
 
 public class DeleteinworldCommandProvider implements CommandProvider {
@@ -38,16 +39,13 @@ public class DeleteinworldCommandProvider implements CommandProvider {
                 .handler(commandContext -> {
                     World world = commandContext.get("world");
 
-                    long deletedCount = plugin.getChests()
-                            .map(deathChest -> deleteChest(commandContext, deathChest))
-                            .filter(aBoolean -> aBoolean)
-                            .count();
-
-                    commandContext.getSender().sendMessage("§aA total of " + deletedCount + " chests were deleted in world " + world.getName());
+                    List<DeathChestModel> chests = plugin.getChests(world).toList(); // Copies the chests to avoid a concurrent modification exception
+                    chests.forEach(deathChest -> deleteChest(commandContext, deathChest));
+                    commandContext.getSender().sendMessage("§aA total of " + chests.size() + " chests were deleted in world " + world.getName());
                 });
     }
 
-    private boolean deleteChest(CommandContext<CommandSender> commandContext, DeathChestModel deathChest) {
+    private void deleteChest(CommandContext<CommandSender> commandContext, DeathChestModel deathChest) {
         plugin.getDeathChestService().destroyChest(deathChest);
 
         plugin.getAuditService().log(new AuditItem(new Date(), AuditAction.DESTROY_CHEST, new DestroyChestInfo(
@@ -56,8 +54,6 @@ public class DeleteinworldCommandProvider implements CommandProvider {
                 Map.of("executor", commandContext.getSender(),
                         "command", "/" + commandContext.getRawInputJoined())
         )));
-
-        return true;
     }
 
     private String formatLocation(Location location) {

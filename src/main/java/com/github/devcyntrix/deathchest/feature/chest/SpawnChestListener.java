@@ -23,6 +23,7 @@ import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.util.NumberConversions;
+import org.jetbrains.annotations.Nullable;
 
 import java.time.Duration;
 import java.util.*;
@@ -33,6 +34,8 @@ import java.util.stream.Collectors;
  * chest should spawn. Additionally, here is the death message, custom info and broadcast message implemented.
  */
 public class SpawnChestListener implements Listener {
+
+    private static final int SEARCH_RADIUS = 3;
 
     private final DeathChestPlugin plugin;
 
@@ -139,6 +142,15 @@ public class SpawnChestListener implements Listener {
         // Clip the chest spawn to the world heights
         lastSafePos.setY(Math.min(Math.max(lastSafePos.getBlockY(), world.getMinHeight()), world.getMaxHeight() - 1)); // -1 because the max height is exclusive
 
+        if (plugin.getDeathChestService().getChest(lastSafePos) != null) {
+            plugin.debug(1, "Searching for another position because there is already a death chest...");
+            lastSafePos = findFreePosition(lastSafePos);
+            if (lastSafePos == null) {
+                plugin.debug(1, "No free position found. The items will be dropped.");
+                return;
+            }
+        }
+
         plugin.debug(1, "Checking protection service...");
         boolean build = plugin.getProtectionService().canBuild(player, lastSafePos, Material.CHEST);
         if (!build)
@@ -191,6 +203,29 @@ public class SpawnChestListener implements Listener {
             e.printStackTrace();
         }
 
+    }
+
+    /**
+     * Searches for the nearest position around the origin where a chest can be placed. Positions on top of a block are preferred.
+     *
+     * @param origin the block location which is already in use
+     * @return the nearest free position or null if there is none
+     */
+    private @Nullable Location findFreePosition(Location origin) {
+        List<Location> positions = new ArrayList<>();
+        for (int x = -SEARCH_RADIUS; x <= SEARCH_RADIUS; x++) {
+            for (int y = -SEARCH_RADIUS; y <= SEARCH_RADIUS; y++) {
+                for (int z = -SEARCH_RADIUS; z <= SEARCH_RADIUS; z++) {
+                    Location position = origin.clone().add(x, y, z);
+                    if (plugin.canPlaceChestAt(position))
+                        positions.add(position);
+                }
+            }
+        }
+        return positions.stream()
+                .min(Comparator.<Location, Boolean>comparing(position -> !position.clone().subtract(0, 1, 0).getBlock().getType().isSolid())
+                        .thenComparingDouble(position -> position.distanceSquared(origin)))
+                .orElse(null);
     }
 
     private double horizontalDistanceSquared(Location location, Location location1) {
