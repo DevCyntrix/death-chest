@@ -11,12 +11,15 @@ import java.util.UUID;
 /**
  * The last known state of a death chest.
  *
+ * @param id          the number of the chest which is unique for the player. Zero if it isn't in the history yet.
+ * @param createdAt   the creation time which identifies the chest in the world
  * @param items       the items which are still in the chest or which were left when the chest was destroyed
  * @param updatedAt   the time of the last known state
  * @param destroyedAt the time when the chest was looted, destroyed or expired. Zero if it never happened.
  * @param restoredAt  the time when the chest was restored by an admin. Zero if it never happened.
  */
 public record ChestHistoryEntry(
+        int id,
         @NotNull UUID owner,
         @NotNull String world, int x, int y, int z,
         long createdAt, long expireAt,
@@ -26,15 +29,8 @@ public record ChestHistoryEntry(
         long destroyedAt,
         long restoredAt) {
 
-    /**
-     * The creation time identifies the chest of a player.
-     */
-    public long id() {
-        return createdAt;
-    }
-
     @NotNull ChestHistoryEntry withRestoredAt(long restoredAt) {
-        return new ChestHistoryEntry(owner, world, x, y, z, createdAt, expireAt, protectedChest, items, restoredAt, destroyedAt, restoredAt);
+        return new ChestHistoryEntry(id, owner, world, x, y, z, createdAt, expireAt, protectedChest, items, restoredAt, destroyedAt, restoredAt);
     }
 
     @NotNull String serialize() {
@@ -55,12 +51,13 @@ public record ChestHistoryEntry(
         return configuration.saveToString();
     }
 
-    static @NotNull ChestHistoryEntry deserialize(@NotNull YamlConfiguration configuration) {
+    static @NotNull ChestHistoryEntry deserialize(int id, @NotNull YamlConfiguration configuration) {
         List<ItemStack> items = configuration.getList("items", List.of()).stream()
                 .filter(ItemStack.class::isInstance)
                 .map(ItemStack.class::cast)
                 .toList();
         return new ChestHistoryEntry(
+                id,
                 UUID.fromString(Objects.requireNonNull(configuration.getString("owner"), "owner")),
                 Objects.requireNonNull(configuration.getString("world"), "world"),
                 configuration.getInt("x"), configuration.getInt("y"), configuration.getInt("z"),

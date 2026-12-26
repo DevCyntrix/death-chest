@@ -125,8 +125,8 @@ public class CommandTest {
     @Test
     @DisplayName("inspect needs a permission")
     public void inspectWithoutPermission() {
-        DeathChestModel model = createChest(player, 0, -1);
-        execute(player, "deathchest inspect Steve " + model.getCreatedAt());
+        createChest(player, 0, -1);
+        execute(player, "deathchest inspect Steve 1");
         Assertions.assertNotEquals(9, player.getOpenInventory().getTopInventory() == null ? 0 : player.getOpenInventory().getTopInventory().getSize());
     }
 
@@ -134,7 +134,7 @@ public class CommandTest {
     @DisplayName("Items cannot be taken out of the inspection")
     public void inspect() {
         DeathChestModel model = createChest(player, 0, -1);
-        execute(admin, "deathchest inspect Steve " + model.getCreatedAt());
+        execute(admin, "deathchest inspect Steve 1");
 
         Inventory inventory = admin.getOpenInventory().getTopInventory();
         Assertions.assertNotSame(model.getInventory(), inventory);
@@ -154,8 +154,8 @@ public class CommandTest {
     @Test
     @DisplayName("Inspection is closed if the plugin is disabled")
     public void inspectionIsClosedOnDisable() {
-        DeathChestModel model = createChest(player, 0, -1);
-        execute(admin, "deathchest inspect Steve " + model.getCreatedAt());
+        createChest(player, 0, -1);
+        execute(admin, "deathchest inspect Steve 1");
         Inventory inventory = admin.getOpenInventory().getTopInventory();
         Assertions.assertTrue(inventory.contains(Material.DIAMOND));
 

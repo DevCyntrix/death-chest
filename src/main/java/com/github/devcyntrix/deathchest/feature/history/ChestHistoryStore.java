@@ -12,7 +12,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.Arrays;
-import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.Callable;
@@ -20,8 +20,11 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Predicate;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Saves every chest in its own file immediately after the creation, so they are still available after a server crash.
@@ -29,7 +32,8 @@ import java.util.logging.Logger;
  */
 public class ChestHistoryStore implements Closeable {
 
-    private static final String EXTENSION = ".yml";
+    // <id>-<creation time>.yml
+    private static final Pattern FILE_NAME = Pattern.compile("([0-9]{1,9})-([0-9]{1,18})\\.yml");
 
     private final File folder;
     private final int maxChestsPerPlayer;
@@ -43,16 +47,24 @@ public class ChestHistoryStore implements Closeable {
     }
 
     /**
-     * Adds a new chest and deletes the oldest ones if there are too many.
+     * Adds a new chest with the next free id and deletes the oldest ones if there are too many.
      */
     public void add(@NotNull ChestHistoryEntry entry) {
         String content = entry.serialize(); // The items must be read in the server thread
         write(() -> {
-            Path path = getPath(entry.owner(), entry.id());
+            List<ChestFile> files = readFiles(entry.owner());
+            // The newest chest is never deleted, so the ids are never used again
+            int nextId = files.isEmpty() ? 1 : files.get(0).id() + 1;
+            ChestFile file = files.stream()
+                    .filter(existing -> existing.createdAt() == entry.createdAt())
+                    .findFirst()
+                    .orElse(new ChestFile(nextId, entry.createdAt()));
+
+            Path path = getPath(entry.owner(), file);
             Files.createDirectories(path.getParent());
             replaceFile(path, content);
-            for (long id : readIds(entry.owner()).stream().skip(maxChestsPerPlayer).toList()) {
-                Files.deleteIfExists(getPath(entry.owner(), id));
+            for (ChestFile oldFile : readFiles(entry.owner()).stream().skip(maxChestsPerPlayer).toList()) {
+                Files.deleteIfExists(getPath(entry.owner(), oldFile));
             }
             return null;
         });
@@ -64,9 +76,10 @@ public class ChestHistoryStore implements Closeable {
     public void update(@NotNull ChestHistoryEntry entry) {
         String content = entry.serialize(); // The items must be read in the server thread
         write(() -> {
-            Path path = getPath(entry.owner(), entry.id());
-            if (Files.isRegularFile(path))
-                replaceFile(path, content);
+            for (ChestFile file : readFiles(entry.owner())) {
+                if (file.createdAt() == entry.createdAt())
+                    replaceFile(getPath(entry.owner(), file), content);
+            }
             return null;
         });
     }
@@ -83,38 +96,55 @@ public class ChestHistoryStore implements Closeable {
     /**
      * @return the ids of the saved chests. The newest chest is the first one.
      */
-    public @NotNull List<Long> getIds(@NotNull UUID owner) {
-        List<Long> ids = read(() -> readIds(owner));
+    public @NotNull List<Integer> getIds(@NotNull UUID owner) {
+        List<Integer> ids = read(() -> readFiles(owner).stream().map(ChestFile::id).toList());
         return ids != null ? ids : List.of();
     }
 
-    public @Nullable ChestHistoryEntry getEntry(@NotNull UUID owner, long id) {
+    public @Nullable ChestHistoryEntry getEntry(@NotNull UUID owner, int id) {
+        return readEntry(owner, file -> file.id() == id);
+    }
+
+    public @Nullable ChestHistoryEntry getEntryByCreation(@NotNull UUID owner, long createdAt) {
+        return readEntry(owner, file -> file.createdAt() == createdAt);
+    }
+
+    private @Nullable ChestHistoryEntry readEntry(UUID owner, Predicate<ChestFile> filter) {
         return read(() -> {
-            Path path = getPath(owner, id);
-            if (!Files.isRegularFile(path))
+            ChestFile file = readFiles(owner).stream().filter(filter).findFirst().orElse(null);
+            if (file == null)
                 return null;
+            Path path = getPath(owner, file);
             YamlConfiguration configuration = new YamlConfiguration();
             try {
                 configuration.load(path.toFile());
             } catch (InvalidConfigurationException e) {
                 throw new IOException("Failed to parse the file \"%s\"".formatted(path), e);
             }
-            return ChestHistoryEntry.deserialize(configuration);
+            return ChestHistoryEntry.deserialize(file.id(), configuration);
         });
     }
 
-    private List<Long> readIds(UUID owner) {
-        String[] names = new File(folder, owner.toString()).list((dir, name) -> name.matches("\\d{1,18}\\" + EXTENSION));
+    /**
+     * Reads only the file names. The newest chest is the first one.
+     */
+    private List<ChestFile> readFiles(UUID owner) {
+        String[] names = new File(folder, owner.toString()).list();
         if (names == null)
             return List.of();
         return Arrays.stream(names)
-                .map(name -> Long.parseLong(name.substring(0, name.length() - EXTENSION.length())))
-                .sorted(Collections.reverseOrder())
+                .map(FILE_NAME::matcher)
+                .filter(Matcher::matches)
+                .map(matcher -> new ChestFile(Integer.parseInt(matcher.group(1)), Long.parseLong(matcher.group(2))))
+                .sorted(Comparator.comparingInt(ChestFile::id).reversed())
                 .toList();
     }
 
-    private Path getPath(UUID owner, long id) {
-        return folder.toPath().resolve(owner.toString()).resolve(id + EXTENSION);
+    private Path getPath(UUID owner, ChestFile file) {
+        return folder.toPath().resolve(owner.toString()).resolve("%d-%d.yml".formatted(file.id(), file.createdAt()));
+    }
+
+    private record ChestFile(int id, long createdAt) {
     }
 
     private void write(Callable<Void> task) {
