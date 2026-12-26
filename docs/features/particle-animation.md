@@ -1,15 +1,15 @@
+---
+description: Particles around the chest
+---
+
 # Particle animation
 
-<figure><img src="../.gitbook/assets/chest-with-particle.png" alt="" width="387"><figcaption><p>Particle animation around the chest</p></figcaption></figure>
-
-You can configure the particle animation in the configuration file (plugins/DeathChest/config.yml):
+<figure><img src="../.gitbook/assets/chest-with-particle.png" alt="Particles around a death chest" width="387"><figcaption><p>Particle animation around the chest</p></figcaption></figure>
 
 ```yaml
 particle:
-  enabled: true # Sets this to false to disable the particle effects
-  radius: 1.0   # Configure the radius the the circles.
-  count: 32     # Configure the count of particle per circle
-  # Maximum is 20
-  speed: 20.0   # Configure the speed of the circle (0.0 > x >= 20.0)
-
+  enabled: true # Set this value to false to disable the particles
+  radius: 1.0   # The radius of the circle
+  count: 32     # The count of particles per circle
+  speed: 20.0   # The speed of the circle. It has to be greater than 0 and the maximum is 20
 ```

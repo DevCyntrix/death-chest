@@ -1,24 +1,39 @@
 ---
-description: This page describes the installation process of the spigot plugin
+description: How to install and update the plugin
 ---
 
 # Installation
 
-If you decide to use my Death Chest plugin, you can download the latest version from one of these websites:&#x20;
+## Requirements
 
-Spigot: [https://www.spigotmc.org/resources/death-chest.101066/](https://www.spigotmc.org/resources/death-chest.101066/) \
-Hangar: [https://hangar.papermc.io/CyntrixAlgorithm/DeathChest](https://hangar.papermc.io/CyntrixAlgorithm/DeathChest) \
-GitHub: [https://github.com/DevCyntrix/death-chest/releases ](https://github.com/DevCyntrix/death-chest/releases)
+| | |
+| --- | --- |
+| Server | Paper or Spigot. Folia is not supported |
+| Minecraft | 1.20 or newer |
+| Java | 17 or newer. Your Minecraft version may need a newer one |
 
-Once you have downloaded the latest jar file, you can move the file to the plugins folder on your Spigot server. Now you need to restart the server and have fun!&#x20;
+On Spigot, you need ProtocolLib for the [block break animation](features/block-break-animation.md). Everything else works without another plugin.
 
-**Notice**: You need items in your inventory to spawn a chest
+## Install the plugin
+
+1. Download the latest version from one of these websites:
+   * [Hangar](https://hangar.papermc.io/CyntrixAlgorithm/DeathChest)
+   * [SpigotMC](https://www.spigotmc.org/resources/death-chest.101066/)
+   * [GitHub](https://github.com/DevCyntrix/death-chest/releases/latest)
+2. Move the jar file to the `plugins` folder of your server
+3. Restart the server
+
+To test it, die with at least one item in your inventory. Without items no chest spawns.
 
 ## Updates
 
-By default, the plugin checks for new versions on Hangar and installs them automatically with the next server restart. You can change it in the configuration file (plugins/DeathChest/config.yml):
+The plugin checks every 30 minutes for a new version on Hangar. By default, it downloads the new version and the server installs it with the next restart. Players with the permission `deathchest.update` are notified.
+
+You can change it in the [configuration file](configuration.md):
 
 ```yaml
 update-checker: true # Set this value to false to disable the update check
 auto-update: true    # Set this value to false if you want to install updates yourself
 ```
+
+New options are not added to your existing configuration file. Read [here](configuration.md#new-options-after-an-update) how you get them.

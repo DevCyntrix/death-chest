@@ -1,97 +1,85 @@
+---
+description: Use Death Chest in your own plugin
+---
+
 # Get started
 
-## Dependency
+## Add the dependency
 
-[![](https://jitpack.io/v/DevCyntrix/death-chest.svg)](https://jitpack.io/#DevCyntrix/death-chest)
+Download the jar file from the [releases](https://github.com/DevCyntrix/death-chest/releases/latest), put it into the folder `libs` of your project and add it as a dependency. Do not include it in your own jar file.
 
-### Maven
+### Gradle Kotlin
 
-```xml
-<repositories>
-  <repository>
-      <id>jitpack.io</id>
-      <url>https://jitpack.io</url>
-  </repository>
-</repositories>
-```
-
-Add the dependency
-
-```xml
-<dependency>
-    <groupId>com.github.DevCyntrix</groupId>
-    <artifactId>death-chest</artifactId>
-    <version>NEWEST-VERSION</version>
-</dependency>
+```kotlin
+dependencies {
+    compileOnly(files("libs/deathchest.jar"))
+}
 ```
 
 ### Gradle Groovy
 
 ```groovy
-repositories {
-  maven { url "https://jitpack.io" }
-}
-```
-
-Add the dependency
-
-```groovy
 dependencies {
-        compileOnly "com.github.DevCyntrix:death-chest:NEWEST-VERSION"
+    compileOnly files("libs/deathchest.jar")
 }
 ```
 
-### Gradle Kotlin
+### Maven
 
-```kotlin
-repositories {
-    maven("https://jitpack.io")
-}
+Install the file into your local repository:
+
+```bash
+mvn install:install-file -Dfile=libs/deathchest.jar -DgroupId=com.github.DevCyntrix -DartifactId=death-chest -Dversion=3.1.0 -Dpackaging=jar
 ```
 
-Add the dependency
-
-```kotlin
-dependencies {
-    compileOnly("com.github.DevCyntrix:death-chest:NEWEST-VERSION")
-}
+```xml
+<dependency>
+    <groupId>com.github.DevCyntrix</groupId>
+    <artifactId>death-chest</artifactId>
+    <version>3.1.0</version>
+    <scope>provided</scope>
+</dependency>
 ```
 
-## Integration
+## Change the plugin.yml
 
-You should add DeathChest to the dependency list of your plugin.
-
-### Add it as a dependency
-
-<details>
-
-<summary>plugin.yml</summary>
+Death Chest has to be loaded before your plugin:
 
 ```yaml
-name: ...
-version: ...
-authors:
-  - ...
-  - ...
-...
 depend:
   - DeathChest
 ```
 
-</details>
+Use `softdepend` instead if your plugin also works without Death Chest.
 
-### Use it in your plugin
+## Use the service
 
 ```java
+import com.github.devcyntrix.deathchest.api.DeathChestService;
+import com.github.devcyntrix.deathchest.feature.chest.DeathChestModel;
+
 public class TestPlugin extends JavaPlugin {
 
-    @Override
-    public void onEnable() {
-        DeathChestService load = getServer().getServicesManager().load(DeathChestService.class);
-        if (load != null) {
-            DeathChestModel chest = load.createDeathChest(location, items); // This creates a new chest with the items in the world
-        }
+    public void createChest(Player player, Location location, ItemStack... items) {
+        DeathChestService service = getServer().getServicesManager().load(DeathChestService.class);
+        if (service == null)
+            return; // Death Chest is not enabled
+
+        DeathChestModel chest = service.createDeathChest(location, player, items);
     }
 
 }
 ```
+
+Load the service every time you need it instead of saving it in a field.
+
+| Method | Description |
+| ------ | ----------- |
+| `createDeathChest(location, items)` | Creates a chest without an owner which never expires |
+| `createDeathChest(location, player, items)` | Creates a chest of a player which never expires |
+| `createDeathChest(location, expireAt, player, items)` | Creates a chest which expires at a certain time (in milliseconds) |
+| `getChests()`, `getChests(world)` | All loaded death chests |
+| `getLastChest(player)` | The last death chest of a player or `null` |
+| `canPlaceChestAt(location)` | Checks if a chest can be placed at a location |
+
+You can also react to death chests with the [events](events.md).

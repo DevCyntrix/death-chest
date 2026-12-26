@@ -1,20 +1,38 @@
+---
+description: All permissions and their default
+---
+
 # Permissions
 
-| Permission                         | Description                                                                                                           | Default   |
-| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------- | --------- |
-| `deathchest.admin`                 | Contains the command permissions, except `deathchest.command.blacklist`                                               | Operators |
-| `deathchest.update`                | Notifies the player about plugin updates                                                                              | Operators |
-| `deathchest.command.list`          | Permits to list the locations of the own death chests                                                                 | Everyone  |
-| `deathchest.command.history`       | Permits to list the latest death chests of a player                                                                   | Operators |
-| `deathchest.command.inspect`       | Permits to view the items of a previous death chest of a player                                                       | Operators |
-| `deathchest.command.restore`       | Permits to restore a previous death chest of a player                                                                 | Operators |
-| `deathchest.command.teleport`      | Permits to teleport to a death chest of a player                                                                      | Operators |
-| `deathchest.command.deleteinworld` | Permits to delete all death chests in a world                                                                         | Operators |
-| `deathchest.command.blacklist`     | Permits to open the item blacklist                                                                                    | Operators |
-| `deathchest.command.reload`        | Permits to reload the configuration                                                                                   | Operators |
-| `deathchest.command.report`        | Permits to create, read and delete reports                                                                            | Operators |
-| `deathchest.stays-forever`         | The chests of the player never expire (if [no-expiration-permission](features/expiration.md) is enabled)              | Operators |
-| `deathchest.thiefprotected`        | The chests of the player are [protected against thieves](features/chest-protection.md) (if the protection is enabled) | Operators |
-| `deathchest.thiefprotected.bypass` | Permits to open protected chests of other players                                                                     | Operators |
+By default, players can only use `/deathchest list`. All other permissions are granted to operators. You need a permission plugin, for example LuckPerms, to give them to other players.
 
-The names of the last three permissions can be changed in the configuration file.
+## Commands
+
+| Permission | Description | Default |
+| ---------- | ----------- | ------- |
+| `deathchest.admin` | Contains all permissions of this table, except `deathchest.command.blacklist` | Operators |
+| `deathchest.command.list` | List the locations of the own death chests | Everyone |
+| `deathchest.command.history` | List the latest death chests of a player | Operators |
+| `deathchest.command.inspect` | View the items of a previous death chest of a player | Operators |
+| `deathchest.command.restore` | Restore a previous death chest of a player | Operators |
+| `deathchest.command.teleport` | Teleport to the death chests of all players | Operators |
+| `deathchest.command.deleteinworld` | Delete all death chests in a world | Operators |
+| `deathchest.command.blacklist` | Open the item blacklist | Operators |
+| `deathchest.command.reload` | Reload the configuration | Operators |
+| `deathchest.command.report` | Create, read and delete reports | Operators |
+
+## Chests
+
+You can change the names of these permissions in the configuration file.
+
+| Permission | Description | Default |
+| ---------- | ----------- | ------- |
+| `deathchest.stays-forever` | The chests of the player never expire, if the [option](features/expiration.md#chests-which-never-disappear) is enabled | Operators |
+| `deathchest.thiefprotected` | The chests of the player are protected, if the [thief protection](features/chest-protection.md) is enabled | Operators |
+| `deathchest.thiefprotected.bypass` | Open protected chests of other players | Operators |
+
+## Updates
+
+| Permission | Description | Default |
+| ---------- | ----------- | ------- |
+| `deathchest.update` | Get a notification about plugin updates | Operators |

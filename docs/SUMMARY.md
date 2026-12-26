@@ -1,29 +1,31 @@
 # Table of contents
 
 * [Death Chest](README.md)
-* [Documentation](documentation.md)
+* [Overview](documentation.md)
 * [Installation](installation.md)
+* [Configuration](configuration.md)
+* [Placeholders](placeholders.md)
 * [Commands](commands.md)
 * [Permissions](permissions.md)
 
 ## Features
 
-* [Claim Protections](features/claim-protections.md)
+* [Claim protections](features/claim-protections.md)
 * [Block break animation](features/block-break-animation.md)
 * [Particle animation](features/particle-animation.md)
 * [Holograms](features/holograms.md)
 * [Inventory](features/inventory.md)
-* [Experience points convertation](features/experience-points-convertation.md)
 * [Expiration](features/expiration.md)
 * [Player notification](features/player-notification.md)
 * [Global notification](features/global-notification.md)
 * [Change death message](features/change-death-message.md)
 * [World filter](features/world-filter.md)
 * [Blast protection](features/blast-protection.md)
-* [Thief Protection](features/chest-protection.md)
+* [Thief protection](features/chest-protection.md)
+* [Item blacklist](features/item-blacklist.md)
 * [Chest history](features/chest-history.md)
-* [PlaceHolder API](features/placeholder-api.md)
-* [Duration Format](features/duration-format.md)
+* [PlaceholderAPI](features/placeholder-api.md)
+* [Duration format](features/duration-format.md)
 
 ***
 
