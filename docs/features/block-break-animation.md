@@ -4,9 +4,9 @@ The plugin has a support for block break animations. The animation looks like th
 
 <figure><img src="../.gitbook/assets/breaking-chest.png" alt="A breaking chest of the death chest plugin" width="364"><figcaption><p>The chest break animation</p></figcaption></figure>
 
-If you are using paper the animation is already supported. If you are using spigot, you have to install ProtocolLib to add the support for the animation.
+If you are using Paper, the animation is already supported. If you are using Spigot, you have to install ProtocolLib to add the support for the animation.
 
-You can disable this feature by modifing the configuration file (plugins/DeathChest/config.yml).
+You can disable this feature by modifying the configuration file (plugins/DeathChest/config.yml).
 
 ```yaml
 break-effect:

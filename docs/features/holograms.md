@@ -7,10 +7,12 @@ The plugin supports a hologram to display the name of the dead player and the ex
 ```yaml
 hologram:
   enabled: true # Set this value to false to disable the hologram
-  height: 2.3   # Set the height of the hologram above the chest
+  height: 1     # Set the height of the hologram above the chest
+  line-height: 0.25 # Set the distance between the lines
   # Support for ${player_name}: Name
   #             ${player_displayname}: Displayname
   #             ${duration}: Time left
+  #             ${thief_duration}: Time left until the thief protection expires
   lines:
     - '&7&lR.I.P'
     - '${player_name}'
