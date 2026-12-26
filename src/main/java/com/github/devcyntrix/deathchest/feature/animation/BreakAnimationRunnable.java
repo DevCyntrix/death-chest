@@ -43,7 +43,9 @@ public class BreakAnimationRunnable extends BukkitRunnable {
             return;
         }
 
+        // The animation uses real time but the expiration is tick-based. At a low TPS the chest can outlive its expiration time.
         double process = (double) (System.currentTimeMillis() - chest.getCreatedAt()) / (chest.getExpireAt() - chest.getCreatedAt());
+        process = Math.max(0.0, Math.min(1.0, process));
 
         try {
             if (!DeathChestPlugin.isTest()) {
