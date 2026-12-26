@@ -21,6 +21,7 @@
 * Support Minecraft 26.3
 * Fix that the player and global notifications were not sent on Paper 26.2 and newer
 * Fix that the plugin did not work on Spigot with Java 17 and did not send notifications on Spigot
+* Fix that the auto updater replaced the plugin with an older version if the installed one was not released on Hangar yet
 * Fix that reports could not be read on newer Minecraft versions
 * Fix the exception of the command "/deathchest report latest" if there is no report
 * Fix that the next page of the item blacklist was missing if it had only one or two items

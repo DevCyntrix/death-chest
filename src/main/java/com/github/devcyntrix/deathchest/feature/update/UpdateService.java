@@ -4,6 +4,7 @@ import com.github.devcyntrix.deathchest.DeathChestPlugin;
 import com.github.devcyntrix.deathchest.config.DeathChestConfig;
 import com.github.devcyntrix.deathchest.util.update.HangarUpdateChecker;
 import com.github.devcyntrix.deathchest.util.update.UpdateChecker;
+import com.github.devcyntrix.deathchest.util.update.VersionComparator;
 import com.google.inject.Inject;
 import com.google.inject.Singleton;
 import org.bukkit.Bukkit;
@@ -38,7 +39,7 @@ public class UpdateService implements Closeable {
             String version = updateChecker.getLatestRelease();
             if (version == null)
                 return;
-            if (plugin.getDescription().getVersion().equals(version))
+            if (!VersionComparator.isNewer(version, plugin.getDescription().getVersion())) // Never downgrade the plugin
                 return;
             if (this.newestVersion != null && version.equals(this.newestVersion.version()))
                 return;
