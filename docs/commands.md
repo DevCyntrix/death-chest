@@ -17,4 +17,6 @@
 | `/deathchest report delete <date>`     | `deathchest.command.report`        | Deletes a report                           |
 | `/deathchest report deleteall`         | `deathchest.command.report`        | Deletes all reports                        |
 
+Players with the permission `deathchest.command.teleport` also see a teleport button in `/deathchest list`.
+
 All permissions except `deathchest.command.list` are only granted to operators by default.

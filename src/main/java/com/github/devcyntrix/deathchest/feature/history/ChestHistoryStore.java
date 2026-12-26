@@ -101,6 +101,14 @@ public class ChestHistoryStore implements Closeable {
         return ids != null ? ids : List.of();
     }
 
+    public @Nullable Integer getId(@NotNull UUID owner, long createdAt) {
+        return read(() -> readFiles(owner).stream()
+                .filter(file -> file.createdAt() == createdAt)
+                .map(ChestFile::id)
+                .findFirst()
+                .orElse(null));
+    }
+
     public @Nullable ChestHistoryEntry getEntry(@NotNull UUID owner, int id) {
         return readEntry(owner, file -> file.id() == id);
     }
