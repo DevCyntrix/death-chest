@@ -68,12 +68,16 @@ public class HistoryCommandProvider implements CommandProvider {
                     case RESTORED -> Component.text("already restored", NamedTextColor.AQUA);
                     case WORLD_NOT_LOADED -> Component.text("world not loaded", NamedTextColor.DARK_GRAY);
                 });
-        if (state != ChestHistoryService.State.LOST && state != ChestHistoryService.State.REMOVED)
-            return line;
+        if (!entry.items().isEmpty())
+            line = line.append(createButton("View", ClickEvent.Action.RUN_COMMAND, "/deathchest inspect %s %d".formatted(player.getName(), entry.id())));
+        if (state == ChestHistoryService.State.LOST || state == ChestHistoryService.State.REMOVED)
+            line = line.append(createButton("Restore", ClickEvent.Action.SUGGEST_COMMAND, "/deathchest restore %s %d".formatted(player.getName(), entry.id())));
+        return line;
+    }
 
-        String command = "/deathchest restore %s %d".formatted(player.getName(), entry.id());
-        return line.append(Component.text(" [Restore]", NamedTextColor.GOLD)
-                .clickEvent(ClickEvent.suggestCommand(command))
-                .hoverEvent(HoverEvent.showText(Component.text(command))));
+    private Component createButton(String text, ClickEvent.Action action, String command) {
+        return Component.text(" [" + text + "]", NamedTextColor.GOLD)
+                .clickEvent(ClickEvent.clickEvent(action, command))
+                .hoverEvent(HoverEvent.showText(Component.text(command)));
     }
 }

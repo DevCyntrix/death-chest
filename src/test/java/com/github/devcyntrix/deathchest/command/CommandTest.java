@@ -1,0 +1,161 @@
+package com.github.devcyntrix.deathchest.command;
+
+import cloud.commandframework.Command;
+import cloud.commandframework.meta.CommandMeta;
+import com.github.devcyntrix.deathchest.DeathChestPlugin;
+import com.github.devcyntrix.deathchest.config.DeathChestConfig;
+import com.github.devcyntrix.deathchest.feature.chest.DeathChestModel;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.World;
+import org.bukkit.command.CommandSender;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.event.inventory.DragType;
+import org.bukkit.event.inventory.InventoryDragEvent;
+import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.ItemStack;
+import org.junit.jupiter.api.*;
+import org.mockbukkit.mockbukkit.MockBukkit;
+import org.mockbukkit.mockbukkit.ServerMock;
+import org.mockbukkit.mockbukkit.entity.PlayerMock;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.util.List;
+import java.util.Map;
+
+@DisplayName("Command tests")
+public class CommandTest {
+
+    private ServerMock server;
+    private DeathChestPlugin plugin;
+    private World world;
+    private PlayerMock player;
+    private PlayerMock admin;
+
+    @BeforeEach
+    public void setUp() throws IOException {
+        this.server = MockBukkit.getOrCreateMock();
+        this.world = server.addSimpleWorld("world");
+
+        DeathChestConfig config;
+        try (InputStream stream = getClass().getClassLoader().getResourceAsStream("default-config.yml")) {
+            Assertions.assertNotNull(stream, "Missing config");
+            config = DeathChestConfig.load(YamlConfiguration.loadConfiguration(new InputStreamReader(stream)));
+        }
+
+        DeathChestPlugin.setTest(true);
+        this.plugin = MockBukkit.load(DeathChestPlugin.class, config);
+        this.player = server.addPlayer("Steve");
+        this.admin = server.addPlayer("Admin");
+        this.admin.setOp(true);
+    }
+
+    @AfterEach
+    public void tearDown() {
+        MockBukkit.unmock();
+    }
+
+    private String execute(PlayerMock sender, String command) {
+        while (sender.nextMessage() != null) ;
+        server.dispatchCommand(sender, command);
+        StringBuilder messages = new StringBuilder();
+        for (String message = sender.nextMessage(); message != null; message = sender.nextMessage()) {
+            messages.append(message).append('\n');
+        }
+        return messages.toString();
+    }
+
+    private DeathChestModel createChest(PlayerMock owner, int x, long expireAt) {
+        DeathChestModel model = plugin.createDeathChest(new Location(world, x, 10, 7), expireAt, owner, new ItemStack(Material.DIAMOND, 5));
+        plugin.getChestHistoryService().add(model);
+        return model;
+    }
+
+    @Test
+    @DisplayName("list shows only the own chests")
+    public void list() {
+        Assertions.assertTrue(execute(player, "deathchest list").contains("no death chests"));
+
+        createChest(player, 111, System.currentTimeMillis() + 600_000);
+        createChest(player, 222, -1);
+        createChest(admin, 333, -1);
+
+        String messages = execute(player, "deathchest list");
+        Assertions.assertTrue(messages.matches("(?s).*111 10 7.*disappears in §c(10:00|09:59).*"), messages);
+        Assertions.assertTrue(messages.matches("(?s).*222 10 7[^\\n]*never disappears.*"), messages);
+        Assertions.assertFalse(messages.contains("333"), messages);
+    }
+
+    @Test
+    @DisplayName("help shows only permitted commands")
+    public void help() {
+        for (String command : List.of("deathchest", "deathchest help")) {
+            String messages = execute(player, command);
+            Assertions.assertTrue(messages.contains("/deathchest list"), messages);
+            Assertions.assertFalse(messages.contains("restore"), messages);
+            Assertions.assertFalse(messages.contains("reload"), messages);
+
+            messages = execute(admin, command);
+            Assertions.assertTrue(messages.contains("/deathchest restore <player> <id>"), messages);
+            Assertions.assertTrue(messages.contains("/deathchest report create"), messages);
+        }
+    }
+
+    @Test
+    @DisplayName("Every command has a description")
+    public void descriptions() throws Exception {
+        CommandRegistry registry = CommandRegistry.create(plugin);
+        registry.registerCommands(plugin);
+        List<String> missing = registry.getCommandManager().commands().stream()
+                .filter(command -> command.getCommandMeta().get(CommandMeta.DESCRIPTION).filter(text -> !text.isBlank()).isEmpty())
+                .map((Command<CommandSender> command) -> registry.getCommandManager().commandSyntaxFormatter().apply(command.getArguments(), null))
+                .sorted()
+                .toList();
+        // The parent commands only group the other ones
+        Assertions.assertEquals(2, missing.size(), missing.toString());
+        Assertions.assertTrue(missing.stream().allMatch(syntax -> syntax.startsWith("deathchest") && !syntax.contains("create")), missing.toString());
+    }
+
+    @Test
+    @DisplayName("inspect needs a permission")
+    public void inspectWithoutPermission() {
+        DeathChestModel model = createChest(player, 0, -1);
+        execute(player, "deathchest inspect Steve " + model.getCreatedAt());
+        Assertions.assertNotEquals(9, player.getOpenInventory().getTopInventory() == null ? 0 : player.getOpenInventory().getTopInventory().getSize());
+    }
+
+    @Test
+    @DisplayName("Items cannot be taken out of the inspection")
+    public void inspect() {
+        DeathChestModel model = createChest(player, 0, -1);
+        execute(admin, "deathchest inspect Steve " + model.getCreatedAt());
+
+        Inventory inventory = admin.getOpenInventory().getTopInventory();
+        Assertions.assertNotSame(model.getInventory(), inventory);
+        Assertions.assertTrue(inventory.contains(Material.DIAMOND, 5));
+
+        Assertions.assertTrue(admin.simulateInventoryClick(0).isCancelled());
+        InventoryDragEvent drag = new InventoryDragEvent(admin.getOpenInventory(), null, new ItemStack(Material.DIRT), false, Map.of(1, new ItemStack(Material.DIRT)));
+        Assertions.assertEquals(DragType.EVEN, drag.getType());
+        plugin.getChestInspectionService().onDrag(drag);
+        Assertions.assertTrue(drag.isCancelled());
+
+        Assertions.assertTrue(inventory.contains(Material.DIAMOND, 5));
+        Assertions.assertFalse(admin.getInventory().contains(Material.DIAMOND));
+        Assertions.assertTrue(model.getInventory().contains(Material.DIAMOND, 5));
+    }
+
+    @Test
+    @DisplayName("Inspection is closed if the plugin is disabled")
+    public void inspectionIsClosedOnDisable() {
+        DeathChestModel model = createChest(player, 0, -1);
+        execute(admin, "deathchest inspect Steve " + model.getCreatedAt());
+        Inventory inventory = admin.getOpenInventory().getTopInventory();
+        Assertions.assertTrue(inventory.contains(Material.DIAMOND));
+
+        server.getPluginManager().disablePlugin(plugin);
+        Assertions.assertNotSame(inventory, admin.getOpenInventory().getTopInventory());
+    }
+}

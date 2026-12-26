@@ -4,11 +4,13 @@ import cloud.commandframework.Command;
 import cloud.commandframework.CommandManager;
 import cloud.commandframework.bukkit.BukkitCommandManager;
 import cloud.commandframework.execution.CommandExecutionCoordinator;
+import cloud.commandframework.meta.CommandMeta;
 import com.github.devcyntrix.deathchest.DeathChestPlugin;
 import com.github.devcyntrix.deathchest.command.admin.BlacklistCommandProvider;
 import com.github.devcyntrix.deathchest.command.admin.DeleteinworldCommandProvider;
 import com.github.devcyntrix.deathchest.command.admin.ReloadCommandProvider;
 import com.github.devcyntrix.deathchest.command.admin.history.HistoryCommandProvider;
+import com.github.devcyntrix.deathchest.command.admin.history.InspectCommandProvider;
 import com.github.devcyntrix.deathchest.command.admin.history.RestoreCommandProvider;
 import com.github.devcyntrix.deathchest.command.admin.report.*;
 import org.bukkit.command.CommandSender;
@@ -35,62 +37,34 @@ public class CommandRegistry {
     }
 
     public void registerCommands(DeathChestPlugin plugin) {
-        Command.Builder<CommandSender> rootCommand = commandManager.commandBuilder("deathchest");
+        Command.Builder<CommandSender> root = commandManager.commandBuilder("deathchest");
 
-        commandManager.command(rootCommand);
+        CommandProvider help = new HelpCommandProvider(plugin, commandManager);
+        commandManager.command(help.provide(root));
+        register(root.literal("help"), help, "Shows all available commands");
 
-        commandManager.command(
-                new ReloadCommandProvider(plugin)
-                        .provide(rootCommand.literal("reload"))
-        );
-        commandManager.command(
-                new DeleteinworldCommandProvider(plugin)
-                        .provide(rootCommand.literal("deleteinworld"))
-        );
-        commandManager.command(
-                new BlacklistCommandProvider(plugin)
-                        .provide(rootCommand.literal("blacklist"))
-        );
+        register(root.literal("list"), new ListCommandProvider(plugin), "Shows the locations of your death chests");
+        register(root.literal("reload"), new ReloadCommandProvider(plugin), "Reloads the configuration");
+        register(root.literal("deleteinworld"), new DeleteinworldCommandProvider(plugin), "Deletes all death chests in a world");
+        register(root.literal("blacklist"), new BlacklistCommandProvider(plugin), "Opens the item blacklist");
+        register(root.literal("history"), new HistoryCommandProvider(plugin), "Lists the latest death chests of a player");
+        register(root.literal("inspect"), new InspectCommandProvider(plugin), "Shows the items of a previous death chest");
+        register(root.literal("restore"), new RestoreCommandProvider(plugin), "Restores a previous death chest");
 
-        commandManager.command(
-                new HistoryCommandProvider(plugin)
-                        .provide(rootCommand.literal("history"))
-        );
-        commandManager.command(
-                new RestoreCommandProvider(plugin)
-                        .provide(rootCommand.literal("restore"))
-        );
+        Command.Builder<CommandSender> report = new ReportCommandProvider().provide(root.literal("report"));
+        commandManager.command(report);
+        register(report.literal("create"), new ReportCreateCommandProvider(plugin), "Creates a report");
+        register(report.literal("deleteall"), new ReportDeleteallCommandProvider(plugin), "Deletes all reports");
+        register(report.literal("delete"), new ReportDeleteCommandProvider(plugin), "Deletes a report");
+        register(report.literal("latest"), new ReportLatestCommandProvider(plugin), "Shows the latest report");
+        register(report.literal("list"), new ReportListCommandProvider(plugin), "Lists all reports");
+    }
 
-        Command.Builder<CommandSender> reportCommandBuilder = new ReportCommandProvider().provide(
-                rootCommand.literal("report")
-        );
-        commandManager.command(reportCommandBuilder);
+    private void register(Command.Builder<CommandSender> builder, CommandProvider provider, String description) {
+        commandManager.command(provider.provide(builder).meta(CommandMeta.DESCRIPTION, description));
+    }
 
-        commandManager.command(
-                new ReportCreateCommandProvider(plugin).provide(
-                        reportCommandBuilder.literal("create")
-                )
-        );
-        commandManager.command(
-                new ReportDeleteallCommandProvider(plugin).provide(
-                        reportCommandBuilder.literal("deleteall")
-                )
-        );
-        commandManager.command(
-                new ReportDeleteCommandProvider(plugin).provide(
-                        reportCommandBuilder.literal("delete")
-                )
-        );
-        commandManager.command(
-                new ReportLatestCommandProvider(plugin).provide(
-                        reportCommandBuilder.literal("latest")
-                )
-        );
-        commandManager.command(
-                new ReportListCommandProvider(plugin).provide(
-                        reportCommandBuilder.literal("list")
-                )
-        );
-
+    CommandManager<CommandSender> getCommandManager() {
+        return commandManager;
     }
 }

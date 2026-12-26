@@ -32,6 +32,12 @@ permissions:
   'deathchest.command.history':
     description: 'The permission to list the latest death chests of a player'
     default: op
+  'deathchest.command.list':
+    description: 'The permission to list the locations of the own death chests'
+    default: true
+  'deathchest.command.inspect':
+    description: 'The permission to view the items of a previous death chest of a player'
+    default: op
   'deathchest.command.restore':
     description: 'The permission to restore a previous death chest of a player'
     default: op
@@ -46,4 +52,6 @@ permissions:
       - 'deathchest.command.deleteInWorld'
       - 'deathchest.command.reload'
       - 'deathchest.command.history'
+      - 'deathchest.command.list'
+      - 'deathchest.command.inspect'
       - 'deathchest.command.restore'

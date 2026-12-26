@@ -1,7 +1,10 @@
 3.1.0:
 + Death chests are saved in a history immediately, so they can be restored after they expired or after a server crash (#104)
 + Command "/deathchest history <player>" added
++ Command "/deathchest inspect <player> <id>" added to view the items before restoring them
 + Command "/deathchest restore <player> <id>" added
++ Command "/deathchest list" added. It shows players the locations of their death chests
++ Command "/deathchest help" added
 * Fix the bug that looted chests were full again after a server crash
 * Improve the performance of the holograms. Only texts which can change are updated (#103)
 

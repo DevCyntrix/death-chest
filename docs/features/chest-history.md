@@ -5,6 +5,7 @@ Every death chest of a player is saved immediately after the death and every tim
 | Command                              | Permission                   | Description                                 |
 | ------------------------------------ | ---------------------------- | ------------------------------------------- |
 | `/deathchest history <player>`       | `deathchest.command.history` | Lists the latest death chests of the player |
+| `/deathchest inspect <player> <id>`  | `deathchest.command.inspect` | Shows the items without taking them out     |
 | `/deathchest restore <player> <id>`  | `deathchest.command.restore` | Restores the death chest                    |
 
 To avoid duplicated items, only the items which were still in the chest are restored.

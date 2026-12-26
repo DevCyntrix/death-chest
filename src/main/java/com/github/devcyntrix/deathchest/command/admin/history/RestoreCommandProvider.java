@@ -1,9 +1,7 @@
 package com.github.devcyntrix.deathchest.command.admin.history;
 
 import cloud.commandframework.Command;
-import cloud.commandframework.arguments.standard.LongArgument;
 import cloud.commandframework.bukkit.parsers.OfflinePlayerArgument;
-import cloud.commandframework.context.CommandContext;
 import com.github.devcyntrix.deathchest.DeathChestPlugin;
 import com.github.devcyntrix.deathchest.command.CommandProvider;
 import com.github.devcyntrix.deathchest.feature.chest.DeathChestModel;
@@ -13,7 +11,6 @@ import org.bukkit.Location;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.command.CommandSender;
 
-import java.util.List;
 import java.util.logging.Level;
 
 public class RestoreCommandProvider implements CommandProvider {
@@ -29,7 +26,7 @@ public class RestoreCommandProvider implements CommandProvider {
         return builder
                 .permission("deathchest.command.restore")
                 .argument(OfflinePlayerArgument.of("player"))
-                .argument(LongArgument.<CommandSender>builder("id").withSuggestionsProvider(this::getSuggestions))
+                .argument(ChestIdArgument.of(plugin, "id"))
                 .handler(commandContext -> {
                     CommandSender sender = commandContext.getSender();
                     OfflinePlayer player = commandContext.get("player");
@@ -59,13 +56,5 @@ public class RestoreCommandProvider implements CommandProvider {
                         sender.sendMessage(plugin.getPrefix() + "§cFailed to restore the death chest. Please check the console.");
                     }
                 });
-    }
-
-    private List<String> getSuggestions(CommandContext<CommandSender> context, String input) {
-        ChestHistoryService historyService = plugin.getChestHistoryService();
-        OfflinePlayer player = context.getOrDefault("player", null);
-        if (historyService == null || player == null)
-            return List.of();
-        return historyService.getIds(player.getUniqueId()).stream().map(String::valueOf).filter(id -> id.startsWith(input)).toList();
     }
 }

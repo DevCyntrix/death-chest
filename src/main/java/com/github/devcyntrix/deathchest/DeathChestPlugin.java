@@ -23,6 +23,7 @@ import com.github.devcyntrix.deathchest.feature.expiration.ExpirationChestListen
 import com.github.devcyntrix.deathchest.feature.history.ChestHistoryListener;
 import com.github.devcyntrix.deathchest.feature.history.ChestHistoryService;
 import com.github.devcyntrix.deathchest.feature.history.ChestHistoryStore;
+import com.github.devcyntrix.deathchest.feature.history.ChestInspectionService;
 import com.github.devcyntrix.deathchest.feature.hologram.HologramService;
 import com.github.devcyntrix.deathchest.feature.hologram.HologramChestListener;
 import com.github.devcyntrix.deathchest.feature.lastchest.LastDeathChestListener;
@@ -113,6 +114,7 @@ public class DeathChestPlugin extends JavaPlugin implements com.github.devcyntri
 
     @Nullable
     private ChestHistoryService chestHistoryService;
+    private ChestInspectionService chestInspectionService;
 
     private BukkitAudiences audiences;
 
@@ -202,6 +204,11 @@ public class DeathChestPlugin extends JavaPlugin implements com.github.devcyntri
                 getLogger().log(Level.SEVERE, "Failed to close the death chest storage", e);
             }
             this.deathChestStore = null;
+        }
+
+        if (this.chestInspectionService != null) {
+            this.chestInspectionService.close();
+            this.chestInspectionService = null;
         }
 
         // Saves the remaining changes of the chest history
@@ -313,6 +320,9 @@ public class DeathChestPlugin extends JavaPlugin implements com.github.devcyntri
         debug(0, "Setting up the last safe location controller...");
         this.lastSafeLocationService = new LastSafeLocationService(this);
         this.lastDeathChestService = new LastDeathChestService();
+
+        this.chestInspectionService = new ChestInspectionService();
+        pluginManager.registerEvents(this.chestInspectionService, this);
 
         ChestHistoryOptions chestHistoryOptions = getDeathChestConfig().chestHistoryOptions();
         if (chestHistoryOptions.enabled()) {
@@ -592,6 +602,10 @@ public class DeathChestPlugin extends JavaPlugin implements com.github.devcyntri
      */
     public @Nullable ChestHistoryService getChestHistoryService() {
         return chestHistoryService;
+    }
+
+    public ChestInspectionService getChestInspectionService() {
+        return chestInspectionService;
     }
 
     public LastSafeLocationService getLastSafeLocationService() {

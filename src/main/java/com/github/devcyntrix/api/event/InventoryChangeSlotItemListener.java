@@ -34,7 +34,7 @@ public class InventoryChangeSlotItemListener implements Listener {
         HumanEntity whoClicked = event.getWhoClicked();
         InventoryView view = event.getView();
 
-        if (!holders.contains(view.getTopInventory().getHolder()))
+        if (!holders.contains(event.getInventory().getHolder()))
             return;
 
         int rawSlot = event.getRawSlot();
