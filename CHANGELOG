@@ -7,8 +7,6 @@
 + Command "/deathchest help" added
 * Fix the bug that looted chests were full again after a server crash
 * Improve the performance of the holograms. Only texts which can change are updated (#103)
-
-3.0.2:
 * Fix the bug that chests and their items were duplicated after a server restart
 * Fix the bug that looted chests came back after a server restart
 * Fix the bug that the plugin could not start after a chest was looted and all saved chests were lost
