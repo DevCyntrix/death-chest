@@ -78,4 +78,16 @@ public class LastDeathChestTest {
         plugin.getDeathChestService().destroyChest(previous);
         Assertions.assertNull(plugin.getLastChest(player));
     }
+
+    @Test
+    @DisplayName("The last chest is known after the player joined again")
+    public void join() {
+        plugin.createDeathChest(new Location(world, 1, 10, 0), 1000, -1, player, new ItemStack(Material.DIAMOND));
+        DeathChestModel newest = plugin.createDeathChest(new Location(world, 2, 10, 0), 2000, -1, player, new ItemStack(Material.DIAMOND));
+        Assertions.assertNull(plugin.getLastChest(player)); // Like after a restart of the server
+
+        player.disconnect();
+        player.reconnect();
+        Assertions.assertSame(newest, plugin.getLastChest(player));
+    }
 }

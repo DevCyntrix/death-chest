@@ -8,7 +8,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
-import org.bukkit.event.player.PlayerLoginEvent;
+import org.bukkit.event.player.PlayerJoinEvent;
 
 import java.util.Comparator;
 import java.util.Optional;
@@ -21,8 +21,8 @@ public class LastDeathChestListener implements Listener {
         this.plugin = plugin;
     }
 
-    @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
-    public void onLogin(PlayerLoginEvent event) {
+    @EventHandler(priority = EventPriority.LOWEST) // The placeholder should already work in join messages
+    public void onJoin(PlayerJoinEvent event) {
         Player player = event.getPlayer();
         Optional<DeathChestModel> first = this.plugin.getChests()
                 .filter(deathChest -> deathChest.getOwner() != null)
