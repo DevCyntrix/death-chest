@@ -127,7 +127,7 @@ public class ItemBlacklist implements InventoryHolder {
                 .forEach(stack -> inventory.setItem(i.getAndIncrement(), stack));
 
 
-        if (items.size() > (9 * 5 + 1) * (page + 1)) {
+        if (items.size() > (this.inventory.getSize() - 9) * (page + 1)) {
             getInventory().setItem(53, NEXT_PAGE);
         }
 

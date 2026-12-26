@@ -18,6 +18,10 @@
 * Fix that the item blacklist removed items with a different name or lore
 * Fix that the placeholders ${player_displayname} and ${world_alias} did not work in the changed death message
 * Fix the exception of the break animation if the server has a low TPS (Thanks to wangzhizhou)
+* Fix that reports could not be read on newer Minecraft versions
+* Fix the exception of the command "/deathchest report latest" if there is no report
+* Fix that the next page of the item blacklist was missing if it had only one or two items
+* Fix that the audit stopped after a file could not be written
 * Unreadable death-chests.yml files are not overwritten anymore. The plugin does not start until the file is fixed
 + Empty and duplicated chests of the versions 3.0.0 and 3.0.1 are removed automatically
 

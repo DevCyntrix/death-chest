@@ -6,6 +6,9 @@ on:
       - prereleased
       - released
 
+permissions:
+  contents: read
+
 jobs:
   build:
     env:
