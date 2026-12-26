@@ -3,9 +3,11 @@ package com.github.devcyntrix.deathchest.feature.report;
 import com.github.devcyntrix.deathchest.api.report.Report;
 import com.github.devcyntrix.deathchest.api.report.ReportStore;
 import com.github.devcyntrix.deathchest.util.adapter.DurationAdapter;
+import com.github.devcyntrix.deathchest.util.adapter.SoundAdapter;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.internal.bind.util.ISO8601Utils;
+import org.bukkit.Sound;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -33,6 +35,7 @@ public class GsonReportStore implements ReportStore {
             .setPrettyPrinting()
             .setDateFormat(DATE_FORMAT_CONFIG, DATE_FORMAT_CONFIG)
             .registerTypeAdapter(Duration.class, new DurationAdapter())
+            .registerTypeAdapter(Sound.class, new SoundAdapter())
             .create();
     private final File folder;
 

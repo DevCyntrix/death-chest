@@ -9,10 +9,13 @@ import java.io.FileWriter;
 import java.io.IOException;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 @Singleton
 public class GsonAuditStore extends Thread implements AuditStore {
 
+    private static final Logger LOG = Logger.getLogger(GsonAuditStore.class.getName());
     private static final String format = "audit-%s.csv";
     private final File folder;
 
@@ -43,7 +46,7 @@ public class GsonAuditStore extends Thread implements AuditStore {
                 try (FileWriter writer = new FileWriter(file, true)) {
                     writer.write(item + "\n");
                 } catch (IOException e) {
-                    throw new RuntimeException(e);
+                    LOG.log(Level.WARNING, "Failed to write the audit file " + file, e); // The next items can still be written
                 }
             }
         } catch (InterruptedException ignored) {

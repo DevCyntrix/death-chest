@@ -30,6 +30,7 @@ public class ReportLatestCommandProvider implements CommandProvider {
                     Report latestReport = plugin.getReportService().getLatestReport();
                     if (latestReport == null) {
                         commandContext.getSender().sendMessage(plugin.getPrefix() + "§cNo report found");
+                        return;
                     }
 
                     BaseComponent[] baseComponents = TextComponent.fromLegacyText(plugin.getPrefix() + "§7");

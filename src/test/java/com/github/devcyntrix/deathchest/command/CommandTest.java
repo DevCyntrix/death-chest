@@ -3,6 +3,8 @@ package com.github.devcyntrix.deathchest.command;
 import cloud.commandframework.Command;
 import cloud.commandframework.meta.CommandMeta;
 import com.github.devcyntrix.deathchest.DeathChestPlugin;
+import com.github.devcyntrix.deathchest.api.report.Report;
+import com.github.devcyntrix.deathchest.api.report.ReportStore;
 import com.github.devcyntrix.deathchest.config.DeathChestConfig;
 import com.github.devcyntrix.deathchest.feature.chest.DeathChestModel;
 import org.bukkit.Location;
@@ -22,8 +24,10 @@ import org.mockbukkit.mockbukkit.entity.PlayerMock;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.util.Date;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 @DisplayName("Command tests")
 public class CommandTest {
@@ -157,5 +161,52 @@ public class CommandTest {
 
         server.getPluginManager().disablePlugin(plugin);
         Assertions.assertNotSame(inventory, admin.getOpenInventory().getTopInventory());
+    }
+
+    /**
+     * MockBukkit doesn't support {@link org.bukkit.plugin.java.JavaPlugin#getPlugin} which is used by the create command
+     */
+    private void addReport() {
+        plugin.getReportService().addReport(new Report(new Date(), Set.of(), plugin.getDeathChestConfig(), Map.of()));
+    }
+
+    @Test
+    @DisplayName("Reports can be listed and deleted")
+    public void reports() {
+        Assertions.assertTrue(execute(admin, "deathchest report latest").contains("No report found"));
+
+        addReport();
+        Assertions.assertFalse(execute(admin, "deathchest report latest").contains("No report found"));
+        Assertions.assertEquals(1, plugin.getReportService().getReports().size());
+        // The sound is an interface on newer servers
+        Assertions.assertNotNull(plugin.getDeathChestConfig().chestOptions().thiefProtectionOptions().sound());
+        Assertions.assertEquals(plugin.getDeathChestConfig().chestOptions().thiefProtectionOptions().sound(),
+                plugin.getReportService().getLatestReport().config().chestOptions().thiefProtectionOptions().sound());
+        Date date = plugin.getReportService().getReportDates().first();
+        Assertions.assertTrue(execute(admin, "deathchest report list").contains(date.toString()));
+
+        String iso = ReportStore.formatISO(date);
+        Assertions.assertTrue(execute(admin, "deathchest report delete " + iso).contains("successfully"));
+        Assertions.assertTrue(execute(admin, "deathchest report delete " + iso).contains("Cannot find report"));
+
+        addReport();
+        execute(admin, "deathchest report deleteall");
+        Assertions.assertTrue(plugin.getReportService().getReports().isEmpty());
+    }
+
+    @Test
+    @DisplayName("Admin commands need a permission")
+    public void adminCommandsWithoutPermission() {
+        DeathChestModel model = createChest(player, 0, -1);
+        execute(player, "deathchest report create");
+        execute(player, "deathchest deleteinworld world");
+        execute(player, "deathchest blacklist");
+
+        Assertions.assertTrue(plugin.getReportService().getReports().isEmpty());
+        Assertions.assertEquals(List.of(model), plugin.getChests().toList());
+        Assertions.assertNotSame(plugin.getBlacklist().getInventory(), player.getOpenInventory().getTopInventory());
+
+        execute(admin, "deathchest blacklist");
+        Assertions.assertSame(plugin.getBlacklist().getInventory(), admin.getOpenInventory().getTopInventory());
     }
 }
