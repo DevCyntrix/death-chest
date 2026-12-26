@@ -24,7 +24,7 @@ public class PlayerNotificationListener implements Listener {
         DeathChestConfig deathChestConfig = plugin.getDeathChestConfig();
 
         Player player = event.getPlayer();
-        Audience audience = plugin.getAudiences().player(player);
+        Audience audience = plugin.getAudience(player);
         DeathChestModel deathChest = event.getDeathChest();
         PlaceholderService controller = plugin.getPlaceHolderService();
 

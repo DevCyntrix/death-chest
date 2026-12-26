@@ -21,7 +21,7 @@ public class GlobalNotificationListener implements Listener {
 
         GlobalNotificationOptions globalNotificationOptions = deathChestConfig.globalNotificationOptions();
         if (globalNotificationOptions.enabled() && globalNotificationOptions.message() != null) {
-            globalNotificationOptions.showNotification(event.getDeathChest(), event.getPlayer(), plugin.getPlaceHolderService());
+            globalNotificationOptions.showNotification(plugin, event.getDeathChest(), event.getPlayer(), plugin.getPlaceHolderService());
         }
     }
 
