@@ -40,7 +40,7 @@ New options are not added to your existing file. You have two possibilities:
 
 ## Default configuration
 
-This is the default configuration of version 3.1.0. You can find the newest one on [GitHub](https://github.com/DevCyntrix/death-chest/blob/main/src/main/resources/config.yml).
+This is the default configuration of version 3.1.1. You can find the newest one on [GitHub](https://github.com/DevCyntrix/death-chest/blob/main/src/main/resources/config.yml).
 
 The holograms work without another plugin. The block break animation only needs ProtocolLib on Spigot.
 

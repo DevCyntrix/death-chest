@@ -29,14 +29,14 @@ dependencies {
 Install the file into your local repository:
 
 ```bash
-mvn install:install-file -Dfile=libs/deathchest.jar -DgroupId=com.github.DevCyntrix -DartifactId=death-chest -Dversion=3.1.0 -Dpackaging=jar
+mvn install:install-file -Dfile=libs/deathchest.jar -DgroupId=com.github.DevCyntrix -DartifactId=death-chest -Dversion=3.1.1 -Dpackaging=jar
 ```
 
 ```xml
 <dependency>
     <groupId>com.github.DevCyntrix</groupId>
     <artifactId>death-chest</artifactId>
-    <version>3.1.0</version>
+    <version>3.1.1</version>
     <scope>provided</scope>
 </dependency>
 ```
