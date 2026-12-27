@@ -136,16 +136,19 @@ public class SpawnChestListener implements Listener {
                 lastSafePos.add(0, 1, 0); // Spawn the chest on top of the highest block
         }
 
-        // Clip the chest spawn to the world heights
-        lastSafePos.setY(Math.min(Math.max(lastSafePos.getBlockY(), world.getMinHeight()), world.getMaxHeight() - 1)); // -1 because the max height is exclusive
+        if (lastSafePos.getBlockY() < world.getMinHeight()) {
+            // The floor can be thicker than the search radius. Dropping the items here would lose them in the void.
+            lastSafePos.setY(world.getMinHeight());
+            while (lastSafePos.getBlockY() < world.getMaxHeight() - 1 && lastSafePos.getBlock().getType().isSolid())
+                lastSafePos.add(0, 1, 0);
+        } else if (lastSafePos.getBlockY() >= world.getMaxHeight()) {
+            lastSafePos.setY(world.getMaxHeight() - 1);
+        }
 
-        if (plugin.getDeathChestService().getChest(lastSafePos) != null) {
-            plugin.debug(1, "Searching for another position because there is already a death chest...");
-            lastSafePos = plugin.getDeathChestService().findFreePosition(lastSafePos);
-            if (lastSafePos == null) {
-                plugin.debug(1, "No free position found. The items will be dropped.");
-                return;
-            }
+        lastSafePos = plugin.getDeathChestService().findFreePosition(lastSafePos);
+        if (lastSafePos == null) {
+            plugin.debug(1, "No free position found. The items will be dropped.");
+            return;
         }
 
         plugin.debug(1, "Checking protection service...");

@@ -96,7 +96,7 @@ public class ThiefProtectionFilterTest {
         WorldMock disabledWorld = server.addSimpleWorld("disabled_world");
 
         PlayerMock player = server.addPlayer();
-        player.teleport(new Location(disabledWorld, 0, 1, 0));
+        player.teleport(disabledWorld.getSpawnLocation());
 
         Location location = player.getLocation();
         player.getInventory().addItem(new ItemStack(Material.FEATHER));
@@ -120,7 +120,7 @@ public class ThiefProtectionFilterTest {
 
         PlayerMock player = server.addPlayer();
         player.addAttachment(plugin, plugin.getDeathChestConfig().chestOptions().thiefProtectionOptions().permission(), true);
-        player.teleport(new Location(disabledWorld, 0, 1, 0));
+        player.teleport(disabledWorld.getSpawnLocation());
 
         Location location = player.getLocation();
         player.getInventory().addItem(new ItemStack(Material.FEATHER));
