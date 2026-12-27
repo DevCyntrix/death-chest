@@ -13,6 +13,8 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.inventory.ItemStack;
 import org.junit.jupiter.api.*;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.mockbukkit.mockbukkit.MockBukkit;
 import org.mockbukkit.mockbukkit.ServerMock;
 import org.mockbukkit.mockbukkit.block.BlockMock;
@@ -93,7 +95,7 @@ public class PlayerDeathTest {
         this.server.getPluginManager().registerEvents(recorder, plugin);
 
         this.player = server.addPlayer();
-        this.player.teleport(new Location(world, 10, 4, 10));
+        this.player.teleport(world.getSpawnLocation().add(10, 0, 10));
         this.player.getInventory().addItem(new ItemStack(Material.DIAMOND, 3));
     }
 
@@ -187,6 +189,19 @@ public class PlayerDeathTest {
         Assertions.assertEquals(List.of(new ItemStack(Material.DIAMOND, 3)), recorder.drops);
     }
 
+    @ParameterizedTest(name = "The death chest does not replace {0}")
+    @EnumSource(value = Material.class, names = {"SAND", "NETHER_PORTAL"})
+    public void occupiedPosition(Material material) {
+        Location location = player.getLocation().getBlock().getLocation();
+        location.getBlock().setType(material);
+        kill();
+
+        DeathChestModel chest = assertOnlyInChest();
+        Assertions.assertEquals(material, location.getBlock().getType());
+        Assertions.assertEquals(Material.CHEST, chest.getLocation().getBlock().getType());
+        Assertions.assertTrue(chest.getLocation().distance(location) <= 2);
+    }
+
     @Test
     @DisplayName("Items are dropped if there is no free position")
     public void noFreePosition() {
@@ -221,6 +236,7 @@ public class PlayerDeathTest {
         player.teleport(new Location(world, 10, world.getMinHeight() - 40, 10));
         kill();
         DeathChestModel chest = assertOnlyInChest();
+        Assertions.assertEquals(Material.BEDROCK, world.getBlockAt(10, world.getMinHeight(), 10).getType());
         Assertions.assertTrue(chest.getLocation().getBlockY() >= world.getMinHeight());
         Assertions.assertEquals(Material.CHEST, chest.getLocation().getBlock().getType());
     }
