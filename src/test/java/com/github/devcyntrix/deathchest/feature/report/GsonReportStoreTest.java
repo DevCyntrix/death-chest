@@ -6,6 +6,8 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.DisabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
@@ -94,10 +96,38 @@ public class GsonReportStoreTest {
     @DisplayName("Broken reports don't hide the other ones")
     public void brokenReport() throws IOException {
         store.addReport(report(OLD));
-        Files.writeString(folder.resolve("report-2025-05-05T05:05:05Z.json"), "{ broken");
+        Files.writeString(folder.resolve("report-2025-05-05T05-05-05Z.json"), "{ broken");
         Files.writeString(folder.resolve("report-invalid.json"), "{}");
 
         Assertions.assertTrue(store.getReports().contains(report(OLD)));
         Assertions.assertEquals(2, store.getReportDates().size());
+    }
+
+    @Test
+    @DisplayName("The file names are allowed on Windows")
+    public void fileName() {
+        store.addReport(report(OLD));
+        Assertions.assertArrayEquals(new String[]{"report-2024-01-02T03-04-05Z.json"}, folder.toFile().list());
+    }
+
+    @Test
+    @DisabledOnOs(OS.WINDOWS)
+    @DisplayName("Reports with the old file name can still be read, replaced and deleted")
+    public void oldFileName() throws IOException {
+        Path oldFile = folder.resolve("report-2025-01-02T03:04:05Z.json");
+        store.addReport(report(OLD));
+        store.addReport(report(NEW));
+        Files.move(folder.resolve("report-2025-01-02T03-04-05Z.json"), oldFile);
+
+        Assertions.assertEquals(List.of(OLD, NEW), List.copyOf(store.getReportDates()));
+        Assertions.assertEquals(report(NEW), store.getLatestReport());
+
+        store.addReport(report(NEW));
+        Assertions.assertFalse(Files.exists(oldFile));
+        Assertions.assertEquals(2, store.getReports().size());
+
+        Files.move(folder.resolve("report-2025-01-02T03-04-05Z.json"), oldFile);
+        Assertions.assertTrue(store.deleteReport(NEW));
+        Assertions.assertEquals(Set.of(report(OLD)), store.getReports());
     }
 }

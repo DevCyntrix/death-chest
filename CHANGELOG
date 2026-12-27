@@ -1,3 +1,6 @@
+3.1.1:
+* Fix that reports could not be created on Windows
+
 3.1.0:
 + Death chests are saved in a history immediately, so they can be restored after they expired or after a server crash (#104)
 + Command "/deathchest history <player>" added
