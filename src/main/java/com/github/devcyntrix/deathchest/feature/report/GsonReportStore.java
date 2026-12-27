@@ -6,7 +6,6 @@ import com.github.devcyntrix.deathchest.util.adapter.DurationAdapter;
 import com.github.devcyntrix.deathchest.util.adapter.SoundAdapter;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
-import com.google.gson.internal.bind.util.ISO8601Utils;
 import org.bukkit.Sound;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -30,6 +29,7 @@ public class GsonReportStore implements ReportStore {
     private static final Logger LOG = Logger.getLogger(GsonReportStore.class.getName());
     private static final String format = "report-%s.json";
     private static final String reportPattern = "^report-(.*).json$";
+    private static final Pattern timePattern = Pattern.compile("T(\\d{2})-(\\d{2})-(\\d{2})");
 
     private final Gson gson = new GsonBuilder()
             .setPrettyPrinting()
@@ -48,13 +48,11 @@ public class GsonReportStore implements ReportStore {
 
     @Override
     public void addReport(@NotNull Report report) {
-        File file = new File(folder, format.formatted(ISO8601Utils.format(report.date())));
-        if (file.exists()) {
-            boolean delete = file.delete();
-            if (!delete) throw new RuntimeException("Failed to update report file");
-        }
+        File previous = getFile(report.date());
+        if (previous.exists() && !previous.delete())
+            throw new RuntimeException("Failed to update report file");
 
-        try (FileWriter writer = new FileWriter(file)) {
+        try (FileWriter writer = new FileWriter(new File(folder, getFileName(report.date())))) {
             gson.toJson(report, writer);
         } catch (IOException e) {
             throw new RuntimeException(e);
@@ -68,8 +66,7 @@ public class GsonReportStore implements ReportStore {
             return null;
 
         Date last = reportDates.last();
-        File file = new File(folder, format.formatted(ReportStore.formatISO(last)));
-        return parseReport(file);
+        return parseReport(getFile(last));
     }
 
     @Override
@@ -102,7 +99,7 @@ public class GsonReportStore implements ReportStore {
             if (!matcher.find())
                 continue;
             String group = matcher.group(1);
-            Date date = ReportStore.parseISO(group);
+            Date date = ReportStore.parseISO(timePattern.matcher(group).replaceFirst("T$1:$2:$3"));
             if (date == null) {
                 LOG.log(Level.SEVERE, "Failed to parse date format of file name " + group);
                 continue;
@@ -115,8 +112,7 @@ public class GsonReportStore implements ReportStore {
 
     @Override
     public boolean deleteReport(@NotNull Date date) {
-        File file = new File(folder, format.formatted(ISO8601Utils.format(date)));
-        return file.delete();
+        return getFile(date).delete();
     }
 
     @Override
@@ -130,6 +126,24 @@ public class GsonReportStore implements ReportStore {
                 LOG.warning("Failed to delete file: " + file);
             }
         }
+    }
+
+    /**
+     * The file name doesn't contain colons because Windows doesn't allow them.
+     */
+    private static String getFileName(Date date) {
+        return format.formatted(ReportStore.formatISO(date).replace(':', '-'));
+    }
+
+    /**
+     * @return the file of the report. It can have the old name with colons if it was created before version 3.1.1.
+     */
+    private File getFile(Date date) {
+        File file = new File(folder, getFileName(date));
+        if (file.exists())
+            return file;
+        File oldFile = new File(folder, format.formatted(ReportStore.formatISO(date)));
+        return oldFile.exists() ? oldFile : file;
     }
 
     private Report parseReport(File file) {
